@@ -1,0 +1,32 @@
+"""Pages of the Extras, drawn by the game: t_extras.py record|compare rom [first step]
+Asks the viewer for every step-th page by number and keeps a hash of the picture, video memory and loading time."""
+import sys,pickle,hashlib;from pathlib import Path
+sys.path.insert(0,str(Path(__file__).parent))
+from emu import *
+mode,rom=sys.argv[1:3];first,step=(int(v) for v in (sys.argv[3:5] or (0,16)));F=ROOT/'work'/f'extras_{first}_{step}.pickle'
+sv=bytearray((ROOT/'work'/'seed08.srm').read_bytes());sv[0x1fe2]=0xff;(ROOT/'work'/'t_extras.srm').write_bytes(sv)          # the Extras open once a game was finished
+e=Emu(ROOT/rom,ROOT/'work'/'t_extras.srm');w=e.w;e.run(410);e.tap('START');e.run(170);e.tap('X',wait=60)
+rd=lambda a:w[a]|w[a+1]<<8
+def put(a,v):w[a]=v&255;w[a+1]=v>>8
+base=e.D;src=(ROOT/rom).read_bytes();pg0=None
+def dark():b,wd,h,p=e.pic;return not any(b[y*p+x] for y in range(20,h,24) for x in range(0,p,7))
+def show(pg):
+    """picture of the page with this number: the viewer adds the section's first page to its index"""
+    global pg0
+    put(0x00,2);put(0x12,0);put(0x1c,0);put(0x06,0xffff);put(0x02,(pg-pg0-1)&0xffff);e.run(2,'RIGHT');n=2
+    while not dark() and n<30:e.run(1);n+=1
+    while dark() and n<240:e.run(1);n+=1
+    e.run(3);return n
+i=src.index(bytes.fromhex('0204100c080a060e'));print('sections table at',hex(i))
+# first page of section 2, read from the game's own table through one move
+put(0x00,2);put(0x12,0);put(0x1c,0);put(0x06,0xffff);put(0x02,0);e.run(2,'RIGHT');e.run(60);pg0=rd(0x5c)-rd(0x02);print('first page of the section',hex(pg0))
+P=[p for p in (*range(0x1100+first,0x1710,step),*range(0x1805,0x181a)) if src[0x410000+6*(p-0x1100):][:3]!=b'\xff'*3];out={}
+for pg in P:
+    t=show(pg);assert rd(0x5c)==pg,(hex(pg),hex(rd(0x5c)));q=e.rgb();out[pg]=(hashlib.md5(b''.join(map(bytes,q[2]))).hexdigest(),t)
+    if mode=='show':e.keep()
+if mode=='record':F.write_bytes(pickle.dumps(out));print('recorded',len(out))
+elif mode=='compare':
+    old=pickle.loads(F.read_bytes());menu=[p for p in out if 0x1805<=p<=0x180c and out[p][0]!=old[p][0]];bad=[hex(p) for p in out if out[p][0]!=old[p][0] and p not in menu]
+    if menu:print('Extras menu pages that differ (garbage up to v0.36):',len(menu));T=[out[p][1] for p in out];O=[old[p][1] for p in out]
+    print('PASS' if not bad else 'FAIL',len(out)-len(bad),'of',len(out),'pages identical; different:',bad);print('frames to load: before',round(sum(O)/len(O),1),'longest',max(O),'| now',round(sum(T)/len(T),1),'longest',max(T));sys.exit(bool(bad))
+else:e.contact('extras',6)

@@ -1,0 +1,34 @@
+# Chrono Trigger - Ultimate (SNES)
+
+The SNES game Chrono Trigger (USA) with the content of the Nintendo DS version, played the SNES way: one screen, the game's own windows, the pad. In progress; nobody has played it from start to end yet (see `release/TESTING.md`).
+
+**No game data is in this repository.** You need your own copies of both games. The ROM, the films and everything taken from the games stay out of git (`.gitignore`).
+
+## What is in the ROM
+- The whole story script of the DS version and its names for items, techs, enemies and places.
+- 133 of the DS version's new rooms: the Lost Sanctum, the Dimensional Vortex and Time's Eclipse, with their events, enemies, chests and shops.
+- The Arena of the Ages by the DS version's rules, for one player (no wireless).
+- The DS version's end of the game: the 13th ending, the count of finished games, the opened Vortex.
+- The Extras: bestiary, items, techs, music, pictures, endings, maps.
+- The ten films with sound, by MSU-1, at the DS version's moments. Without the film files the game simply goes on.
+
+Known gaps are listed in `release/TESTING.md`, how far the test playthrough has come in `docs/PLAY.md`.
+
+## Building
+Windows, Python 3.12, Node.js, asar 1.91.
+1. `originals/Chrono Trigger (USA).sfc` (SHA-256 `06d1c2b0...0829a9`) and `originals/Chrono Trigger (USA) (En,Fr).nds`.
+2. `toolchain/asar/asar.exe` and `toolchain/node/node.exe`; for the tests the libretro cores in `toolchain/snes9x` and `toolchain/desmume`.
+3. `python build.py`, then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`.
+
+**A fresh copy cannot be built yet:** 33 input files in `src/` (`*.bin`, `*.romdata`, `*.tbl`, `*.tsv`, three `*.json`) were taken from the games by earlier tools that are not in this repository, so they are left out. So is `src/dsport/ds_wording.local`, the table of descriptions, battle messages, setting names and menu explanations that follow the DS version's wording (`src/dsport/wording.py` says what must be in it). The tool that makes the film files is not here either. Several tests also need a save file and recordings that are not included.
+
+## Folders
+`src/dsport` converts the DS version's content (start with `docs/CONVERTER.md`); the rest of `src` is the earlier v0.36; `tests` drive the game in an emulator; `docs` hold what was learnt; `release` is the kit for testers.
+
+## Credits
+- Chrono Trigger is the work and property of Square Enix. This project makes no claim over the games or their data.
+- Chrono Trigger disassembly by dscotton (CC0 1.0), used as reference.
+- asar (assembler), ndspy (DS files), MobiclipDecoder (films), DualRip (sound), Snes9x and DeSmuME libretro cores (tests). Each keeps its own licence; none of them is in this repository.
+- The packer uses the ZX0 scheme by Einar Saukas.
+- Versions up to v0.36 (`src` without `src/dsport`) were made with Codex, from OpenAI, for the same maintainer.
+- What was added since then (`src/dsport`, `tests`, `tools`, `docs` and later changes in `src`) was built with Claude, from Anthropic, under the maintainer's supervision. It may be used by asking for permission and quoting the source.

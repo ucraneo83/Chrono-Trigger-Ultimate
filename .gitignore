@@ -1,0 +1,24 @@
+# game files, anything taken from them, and what the build makes stay out
+originals/
+baseline/
+build/
+work/
+toolchain/
+__pycache__/
+*.sfc
+*.nds
+*.bin
+*.romdata
+*.tbl
+*.tsv
+src/scene23.json
+src/dialog26.json
+src/quiz25.json
+docs/FILE_MANIFEST.csv
+*.msu
+*.pcm
+*.srm
+*.state
+*.pickle
+release/kit/
+*.local
