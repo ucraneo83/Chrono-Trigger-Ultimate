@@ -31,4 +31,4 @@ Windows, Python 3.12, Node.js, asar 1.91.
 - asar (assembler), ndspy (DS files), MobiclipDecoder (films), DualRip (sound), Snes9x and DeSmuME libretro cores (tests). Each keeps its own licence; none of them is in this repository.
 - The packer uses the ZX0 scheme by Einar Saukas.
 - Versions up to v0.36 (`src` without `src/dsport`) were made with Codex, from OpenAI, for the same maintainer.
-- What was added since then (`src/dsport`, `tests`, `tools`, `docs` and later changes in `src`) was built with Claude, from Anthropic, under the maintainer's supervision. It may be used by asking for permission and quoting the source.
+- What was added since then (`src/dsport`, `tests`, `tools`, `docs` and later changes in `src`) was built with Claude, from Anthropic, under the maintainer's supervision. What this project adds is licensed under PolyForm Noncommercial 1.0.0; see [LICENSE](LICENSE).
