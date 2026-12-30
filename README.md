@@ -4,6 +4,10 @@ The SNES game Chrono Trigger (USA) with the content of the Nintendo DS version, 
 
 **No game data is in this repository.** You need your own copies of both games. The ROM, the films and everything taken from the games stay out of git (`.gitignore`).
 
+## AI disclosure
+
+What this project adds was written with AI under the maintainer's supervision: Codex, from OpenAI, up to v0.36, and Claude, from Anthropic, since then.
+
 ## What is in the ROM
 - The whole story script of the DS version and its names for items, techs, enemies and places.
 - 133 of the DS version's new rooms: the Lost Sanctum, the Dimensional Vortex and Time's Eclipse, with their events, enemies, chests and shops.
