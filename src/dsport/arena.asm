@@ -304,8 +304,23 @@ FormX:                             ; A = form -> X = 10 x (form - 1)
  lda #$0000
  sep #$20
  rts
-; ==== script command FD: 00 look at the clock, 01 back to the title screen, 10-17 a training item ====
+; ==== script command FD: 00 look at the clock, 01 back to the title screen, 10-17 a training item, 20 the hall's sprite colours, 30-3B a quest item for the next message ====
+CommandEntry:                      ; Y = the command in the script
+ tyx
+ inx
+ lda.l $7F2001,x
+ stx $C7
+ jsl Command
+ ldx $C7
+ inx                               ; the next command
+ rtl
 Command:                           ; A = its number; carry clear = go on with the script in the next picture
+ cmp #$30
+ bcc +
+ jsl $7CCF00                        ; 30-3B: the quest item a message is about to name (QuestSaid, first in quest.asm)
+ sec
+ rtl
++
  cmp #$20
  bcc +
  jsr Rows
@@ -2627,15 +2642,11 @@ assert read4($C00CF2) == $0EF025A5
 org $C05D6E+(2*$FD)
 assert read2($C05D6E+(2*$FD)) == $5F6E
  dw CommandStub
-org $C0F9F2
+; until 2026-12-29 this stood at C0F9F2: the peak of the sine table C0F900, which fights and maps read (heights of leaps)
+org $C070E3                        ; the rest of the last copy of the room colour loader, which dsrooms.asm replaces by a call
+assert read4($C070E3) == $E2ABF67E
 CommandStub:                       ; script command FD
-assert read4($C0F9F2) == $FFFFFFFF
- tyx
- inx
- lda.l $7F2001,x
- stx $C7
- jsl Command
- ldx $C7
- inx                               ; the next command
+ jsl CommandEntry
  rts
+assert pc() <= $C070E9
 warnpc $C0FA0F

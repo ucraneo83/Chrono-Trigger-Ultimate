@@ -22,3 +22,7 @@ docs/FILE_MANIFEST.csv
 *.pickle
 release/kit/
 *.local
+src/dsport/extras_tables.asm
+release/store/
+src/dsport/staff_tables.asm
+src/dsport/ribbon_tables.asm

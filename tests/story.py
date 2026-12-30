@@ -4,6 +4,11 @@ import sys,os,time,shutil;from pathlib import Path
 R=Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'tests'),str(R/'src'/'dsport')]
 from play import *
 KEEP=R/'work'/'play'
+KIT=R/'work'/'play_kit'                                                             # states of an earlier run, brought along to another machine (tools/cloud_kit.py): where this run got stuck, it goes on from there
+def kept(name):
+    p=KEEP/(name+'.state')
+    if p.exists() or not (KIT/(name+'.state')).exists():return p
+    print('   from the kit:',name,flush=True);return KIT/(name+'.state')
 class Story(Play):
     def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
     # ---- pictures
@@ -57,6 +62,7 @@ class Story(Play):
                 if s.w[0x117]&0x40 and not s.naming():s.photo();s.e.run(8,'B');s.e.run(60)
             else:
                 s.e.run(12);mute+=1
+                if s.room()==0x179 and mute%10==9:s.e.tap('XY'[mute//10%2],wait=8)       # on the Epoch the friends name a button to try, first Y, then X
                 if s.nudge and mute>8 and mute%4==0:s.e.tap('A',wait=8)                 # something that goes on until A is pressed (the dance at Ioka)
                 if mute>4 and mute%5==0 and s.outside() and s.walks():return            # on a world map he can walk again
                 if mute>30 and mute%8==0:s.e.run(8,'B');s.e.run(40)           # the menu to change the party waits for an answer
@@ -91,18 +97,35 @@ class Story(Play):
         if s.story()!=story or room not in(None,s.room()):raise Stuck(f'story {story:02X} in room {room} expected')
     def state(s):return f'room {s.room():03X} at {s.cell()} story {s.story():02X} frame {s.e.frame}'
 STEPS=[]
-def step(f):STEPS.append(f);return f
+def step(f):
+    assert f.__name__ not in [g.__name__ for g in STEPS],f'two steps are called {f.__name__}'      # the second would start at the place of the first
+    f.after=None;STEPS.append(f);return f
+def quest(after):
+    """a step that begins at the place of the step `after`, not of the one before it in the list (side quests)"""
+    def add(f):step(f).after=after;return f
+    return add
 sys.modules['story']=sys.modules[__name__]
 import chapters                                                                    # the steps themselves
 def main(a):
+    if not a:print('story.py FIRST [LAST] | all; the steps:',*[f.__name__ for f in STEPS]);return 2      # hours of play are never started by mistake
+    if a==['all']:a=[]
     if os.environ.get("DUMP"):import faulthandler;faulthandler.dump_traceback_later(int(os.environ["DUMP"]),exit=True)
     s=Story();names=[f.__name__ for f in STEPS];i=names.index(a[0]) if a else 0;j=names.index(a[1]) if len(a)>1 else i if a else len(names)-1
-    if i:s.e.load((KEEP/(names[i-1]+'.state')).read_bytes());s.e.run(1);s.enter()
-    for f in STEPS[i:j+1]:
-        s.name=f.__name__;s.sheets=0;t=time.time();s.until=s.e.frame+s.most;s.trace=[]
-        try:f(s)
-        except Stuck as x:s.photo();s.flush();(KEEP/'stuck.state').write_bytes(bytes(s.e.save()));print('STUCK',s.name,x,'|',s.state());print(*s.trace[-10:],sep='\n');return 1
+    at=None;stuck=[]
+    for n,f in enumerate(STEPS[i:j+1],i):
+        was=f.after or (names[n-1] if n else None)
+        if was!=at:s.e.load(kept(was).read_bytes());s.e.run(1);s.enter()
+        at=f.__name__;s.name=f.__name__;s.sheets=0;t=time.time();s.until=s.e.frame+s.most;s.trace=[]
+        try:
+            f(s)
+            if s.story()==0 and f.__name__ not in('title',):raise Stuck('the party has lost, the game is over')
+        except Stuck as x:
+            s.photo();s.flush();(KEEP/'stuck.state').write_bytes(bytes(s.e.save()))
+            print('STUCK',s.name,x,'|',s.state());print(*s.trace[-10:],sep='\n',flush=True);stuck.append(s.name)
+            if not (KIT/(s.name+'.state')).exists():return 1
+            (KEEP/'stuck.state').replace(KEEP/f'stuck_{s.name}.state');at=None;continue
         s.photo();s.flush();(KEEP/(s.name+'.state')).write_bytes(bytes(s.e.save()));print('ok  ',s.name,s.state(),f'{time.time()-t:.0f} s, {s.sheets} sheets',flush=True)
-    return 0
+    if stuck:print('FAIL steps that got stuck (the run went on from the kit):',stuck)
+    return int(bool(stuck))
 if __name__=='__main__':
     sys.exit(main(sys.argv[1:]))

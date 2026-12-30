@@ -15,7 +15,7 @@ def summed(q):
     return t==(m[0x1ff0+2*q]|m[0x1ff1+2*q]<<8)
 def run(ending,keys=0):
     """marks the ending in a room, as its script does; goes to the result screen"""
-    w[0x10182]=0x80|ending;e.run(40);check(w[0x10182]==0x80|ending,'waits for a button');e.run(4,'A');seen=[]
+    w[0x10182]=0x80|ending;e.run(40);check(w[0x10182]==0x80|ending,'waits for a button');e.run(4,'A');check(e.skip_roll(9000),f'ending {ending}: the staff roll runs, START ends it');seen=[]
     for i in range(500):
         e.run(10)
         r=e.room()
@@ -37,7 +37,7 @@ def through(yes):
         if w[0x78]!=1:e.run(4,'A');e.run(26);e.keep()
     else:e.run(4,'A');e.run(26);e.keep()
     e.tap('LEFT',wait=20);e.run(4,'A');e.run(200)
-r=run(4);check(r==[*r[:1],0x1f0,0x1f2,0x1f6],f'the first time the Vortex appears in three eras: {[hex(x) for x in r]}');check(m[0x1fe2]==0xff and m[0x1fe3]==1 and m[0x1fe4]==8 and m[0x1fe5]==0,f'marks {bytes(m[0x1fe2:0x1fe7]).hex(" ")}')
+r=run(4);check(r[-3:]==[0x1f0,0x1f2,0x1f6] and len(r)<5,f'the first time the Vortex appears in three eras: {[hex(x) for x in r]}');check(m[0x1fe2]==0xff and m[0x1fe3]==1 and m[0x1fe4]==8 and m[0x1fe5]==0,f'marks {bytes(m[0x1fe2:0x1fe7]).hex(" ")}')
 through(True);check(m[0x7fe]&0x45==0x45 and summed(0),f'the file has the Vortex open: {m[0x7fe]:02X}, check sum {summed(0)}');check(bytes(m[0x5f3:0x603])==sr[0x5f3:0x603],'and keeps its place')
 e.run(900);e.keep();check(any(max(bytes(q)) for q in e.rgb()[2]),'title')
 e.field();r=run(13);check(0x1f2 not in r and m[0x1fe3]==2 and m[0x1fe4]|m[0x1fe5]<<8==0x1008,f'the second time straight to the result: {[hex(x) for x in r]}, count {m[0x1fe3]}, endings {m[0x1fe5]:02X}{m[0x1fe4]:02X}')

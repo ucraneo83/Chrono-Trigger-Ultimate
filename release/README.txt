@@ -4,6 +4,11 @@ CHRONO TRIGGER - ULTIMATE FOR SNES   (test version)
 Chrono Trigger (USA) on the SNES with the content of the Nintendo DS
 version, laid out for one screen and the SNES pad.
 
+AI DISCLOSURE
+  What this project adds was written with AI under the maintainer's
+  supervision: Codex, from OpenAI, up to v0.36, and Claude, from Anthropic,
+  since then.
+
 FILES
   Chrono Trigger - Ultimate.sfc
       the ROM (8 MB, ExHiROM, 128 KB of save memory). Every build has this
@@ -22,23 +27,93 @@ WHAT IS IN IT
     Game +, and Time's Eclipse behind it.
   * The Arena of the Ages, from the End of Time; after a finished game also
     from the file screen (Y).
-  * Extras on the file screen (X) after a finished game.
+  * Extras on the file screen (X) after a finished game. As on the DS an
+    entry opens when you have met, heard, learned or found it.
   * The 13th ending, and a completion screen that counts finished games.
+  * The DS version's staff roll after an ending (START ends it). The original
+    game's own credits are there as ever.
   * The ten films. START skips the opening.
+  Left out on purpose: the DS version's touch controls and wireless play.
 
 PLAYING
-  Tested only in the Snes9x core (libretro). Other emulators and MSU-1
-  cartridges have not been tried: please say which one you use.
+  On Android or the Steam Deck: RetroArch with the core "Snes9x" (the one
+  called "Snes9x - Current"; not Snes9x 2002, 2005 or 2010). The
+  game was tested with it by script on a PC; nobody has reported yet how it
+  runs on a phone or on the Deck.
+  Films: put the .msu file and the ten .pcm files into the same folder as
+  the ROM and change no name.
+  Mesen: all new rooms, the opening film, a battle, saving and some menus
+  were tried there and look the same. Other emulators and MSU-1 cartridges have not been tried:
+  please say which one you use.
 
 SOURCE AND CREDITS
   Chrono Trigger belongs to Square Enix. Up to v0.36 made with Codex, from
   OpenAI. What was added since then was built with Claude, from Anthropic,
-  under the maintainer's supervision; it may be used by asking for
-  permission and quoting the source. Uses or learnt from: the disassembly
+  under the maintainer's supervision. What this project adds is under the
+  PolyForm Noncommercial License 1.0.0; the game, its data and other
+  people's work keep their own terms. Uses or learnt from: the disassembly
   by dscotton (CC0), asar, ndspy, MobiclipDecoder, DualRip, the ZX0 scheme
-  by Einar Saukas, Snes9x and DeSmuME.
+  by Einar Saukas; Snes9x, Mesen and DeSmuME for the tests.
+
+PATCH
+  Made for the original "Chrono Trigger (USA)", 4 MB without a header,
+  CRC32 2D206BF7. The result has the CRC32 of the newest build below.
 
 BUILDS (newest first; CRC32 of the ROM)
+   7  042D0C4F  2026-12-30  IMPORTANT, wrong in all builds before:
+                            - The Black Omen could not be entered; its door
+                              led into the Dimensional Vortex. Now it can be
+                              played to its end.
+                            - Two endings stopped for good at "The End": 1
+                              (Beyond Time, with Crono) and 3 (The Dream
+                              Project). No film of the wedding, no completion,
+                              no Vortex after them. Now a button leads on.
+                            - Lucca's mother could not be saved: the machine
+                              refused her name.
+                            - On the title screen the C jumped for a moment
+                              when it appeared.
+                            - Opened chests and doors of the new areas showed
+                              rubbish or nothing.
+                            - The Lost Sanctum ended at the first ladder:
+                              ten ways between its rooms could not be taken.
+                              Its villagers, the camera of a scene there and
+                              the names in nine messages are right now, too.
+                            Menus: in the list of techs, stray letters stood at
+                            the edge and some names were wrong after
+                            scrolling; Robo and Ayla had somebody's weapon
+                            written beside their face; long descriptions
+                            touched the frame. The menu screens were compared
+                            with the original's.
+                            New equipment works as in the DS version now:
+                            Spellslinger, Venus Bow, Regal Gown, Master's
+                            Crown, Valor Crest, Dragon's Tear, Nu Arcana,
+                            Elemental Aegis and Aresian Mirror were not
+                            exact. A list of quests of our own that SELECT
+                            opened in the bag is gone.
+                            Six enemies of the original behave as in the DS
+                            version, Heckran and Son of the Sun among them.
+                            The Extras hold what the DS version's hold: a
+                            Treasure Atlas (era, place, rooms with marks and
+                            contents), all values of enemies, items and
+                            techs, the DS's names. One page, Personal
+                            Data, gathers the per cents which the DS
+                            version shows above its lists.
+                            They open entry by entry, as on the DS.
+                            What you meet, hear and find is noted from this
+                            build on; things from before count only where the
+                            save still shows them (heroes, techs, the bag).
+                            The DS version's staff roll runs after an ending.
+                            Pictures: 1371 wrong pieces in 24 of the new
+                            rooms are right now, so is the small crystal, and
+                            a fight in the Vortex shows no black patch any
+                            more. Five more rooms of the Vortex had
+                            tiles of the wrong set, eight had no foam on their
+                            water: every piece of 132 new rooms is now
+                            compared with the running DS game, colours
+                            too: the new areas have the DS version's own.
+                            Ten techs of new enemies have the DS's look.
+                            The song in three rooms of the Vortex begins as
+                            on the DS, without heartbeats.
    6  33F33E4A  2026-12-28  Wrong pieces of the map appeared in seven rooms (the
                             rock that Frog splits, the kitchen of 600 A.D. and
                             others), and Ozzie's belts stood still. Texts:

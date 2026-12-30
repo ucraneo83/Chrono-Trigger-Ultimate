@@ -30,3 +30,6 @@ for a in A:
 res.sort(key=lambda q:q[0]);print('rooms compared',len(res),'| blocks that agree, lowest first:',' '.join(f'{r}:{100*s:.0f}%' for s,r,*_ in res));e.sheet=[]
 for s,r,cx,cy,p in res[:16]:e.sheet+=[p,(256,224,[bytes(q) for q in dsdraw.draw(r,cx,cy,256,224)])]
 e.contact('truth',8)
+import json                                                                     # the numbers of build 7, whose pieces and colours t_tiles found right one by one: none may get worse
+old={int(k):v for k,v in json.loads((R/'tests'/'truth.json').read_text()).items()};now={r:round(100*s) for s,r,*_ in res};bad=[(r,old[r],now.get(r)) for r in old if now.get(r,-1)<old[r]-4]
+print('PASS' if not bad else 'FAIL',len(old)-len(bad),'of',len(old),'rooms agree with the DS as well as before; worse (room, before, now):',bad);sys.exit(bool(bad))

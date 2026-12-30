@@ -23,6 +23,12 @@ class Play:
     # 7E0126: a text window is open; the control flag stays on during short talks
     def control(s):return bool(s.w[0x11f]&1) and s.w[0x1801+s.leader()]<64 and not s.w[0x126] and not s.w[0x117]&0x40 and not s.outside() and s.e.room()>0 and not s.fight()          # 7E0117 bit 6: a menu is open (shop)
     def leader(s):return s.W(0x197)
+    def sand(s):
+        """does the ground under him push (bits 2, 3 of the second property byte: how fast, bits 0, 1: where to; C09D6D)? The desert's sand takes a walker's whole speed away, only the dash gets on"""
+        return s.room() in(0xa0,0xa1,630)
+    def belt(s,d):
+        """a belt under him that runs against the way he goes (it takes a walker's whole speed away)"""
+        x,y=s.cell();v=s.w[0x7000+256*(y&s.w[0x1d1f])+(x&s.w[0x1d1e])];return bool(v&12) and d==('DOWN','UP','RIGHT','LEFT')[v&3]
     def pos(s):k=s.leader();return s.W(0x1800+k),s.W(0x1880+k),s.w[0x155]
     def cell(s):x,y,_=s.pos();return x>>8,y>>8
     def count(s,room):
@@ -35,7 +41,8 @@ class Play:
     def fight(s):
         """the object count changes only while a fight runs"""
         if s.outside() or s.e.room()==0:return False
-        return s.w[0x12000]!=s.count(s.room()) and 0<s.W(0x5e30)<=999
+        hp=[s.W(0x5e30+0x80*q) for q in range(3)]
+        return s.w[0x12000]!=s.count(s.room()) and (0<hp[0]<=999 or hp[0]==0 and s.w[0x5e4a]&0x80>0 and any(0<h<=999 for h in hp[1:]))      # the first may be down while the others fight on
     def enter(s):
         s.here=s.room();s.tried=set()
         if s.strong:s.train()
@@ -44,6 +51,7 @@ class Play:
         for q in range(7):
             a=0x2600+0x50*q
             if s.w[a+0x12]:s.w[a+0xb:a+0x13]=s.w[a+0x2f:a+0x37]=bytes([99,99,16,99,99,99,99,99])
+            if s.w[a+0x12] and s.story()>=0xd5 and s.W(a+3)<=999:s.w[a+3:a+7]=(999).to_bytes(2,'little')*2;s.w[a+7:a+11]=(99).to_bytes(2,'little')*2      # the end of the game: also the hit points of such a party
     def stands(s,k):return s.w[0x1801+2*k],s.w[0x1881+2*k]
     # ---- the floor as it is now, with the doors the scenes have opened
     def floor(s,avoid=(),hidden=True):
@@ -51,12 +59,14 @@ class Play:
         for y in range(my+1):
             a=256*y;c+=[bytes([w[0x30c0+a+x]&127,w[0x7000+a+x],w[0x7040+a+x]]) for x in range(mx+1)]
         party={s.leader(),s.W(0x199),s.W(0x19b)}
-        still={s.stands(k) for k in range(s.w[0x12000]) if 2*k not in party and w[0x1b01+2*k]&1 and not w[0x1100+2*k]&0x80 and (w[0x1a81+2*k]&1 or hidden and w[0x1100+2*k]!=5)}      # solid (84), also when hidden (91), but not the enemies (kind 5) who wait hidden or are beaten
-        f=Floor(c,mx+1,(),still|set(avoid)|s.never.get(s.room(),set()));f.exit={(x,y):w[0x7080+256*y+x] for y in range(my+1) for x in range(mx+1) if not w[0x7080+256*y+x]&0x80};return f
+        still={(s.stands(k)[0],max(0,s.W(0x1880+2*k)-0x20)>>8) for k in range(s.w[0x12000]) if 2*k not in party and w[0xf00+2*k] and w[0x1b01+2*k]&1 and not w[0x1100+2*k]&0x80 and (w[0x1a81+2*k]&1 or hidden and w[0x1100+2*k]!=5) and (hidden is not None or w[0x1100+2*k]!=5)}      # as the engine asks (C09923): 0F00 not 0 (somebody the script has sent away has 0 there), solid (84), also when hidden (91), but not the enemies (kind 5) who wait hidden or are beaten
+        f=Floor(c,mx+1,(),still|set(avoid)|s.never.get(s.room(),set()));f.exit={(x,y):w[0x7080+256*y+x] for y in range(my+1) for x in range(mx+1) if not w[0x7080+256*y+x]&0x80}
+        E=exits(s.room()) if any(e[1]>my for e in exits(s.room())) else ();f.half={i:e[1] for i,e in enumerate(E)} or ({-1:0} if w[0x1d1d]>my else {});f.top=w[0x1d1c];f.gate=s.e.room()==0x1c0 and s.rom[0x5b71]==0x22;f.one=s.room()==617;return f
     def mask(s):return s.w[0x1d1e],s.w[0x1d1f]                                    # width - 1 and height - 1 of the map (the walking code runs with direct page 1D00)
     # ---- moving
     def walk(s,done,tries=40,what=''):
         """walk until done(place, exit) holds; plans anew when somebody stands in the way"""
+        if s.sand() and not getattr(s,'rock',False):return s.desert(done,tries,what)
         avoid=[];ban=set();start=s.room()
         for t in range(tries):
             if s.e.frame>s.until:raise Stuck(f'too long {what}, at {s.cell()} in room {s.room():X}')
@@ -65,6 +75,7 @@ class Play:
                 if s.room()!=start:return 'room'
                 s.free();x,y,l=s.pos();f=s.floor(avoid);f.ban=ban;way=f.way((x,y,l),done)
                 if way is None:f=s.floor(avoid,False);f.ban=ban;way=f.way((x,y,l),done)          # not every hidden thing is in the way (stones that enemies throw)
+                if way is None:f=s.floor(avoid,None);f.ban=ban;way=f.way((x,y,l),done)           # an enemy who waits in the only way: up to him, the fight begins
                 if way is not None:break
                 avoid=[]
                 if getattr(s,'trying',False):raise Stuck('no way '+what)                # already on the way to a door
@@ -78,7 +89,7 @@ class Play:
             for d,(tx,ty,_) in way:
                 dx,dy=DIR[d];goal=(tx if dx else ty);sign=dx or dy;old=None;same=0;most=abs(goal-s.pos()[0 if dx else 1])//8+90
                 while (goal-(s.pos()[0] if dx else s.pos()[1]))*sign>8:
-                    s.last=s.cell();s.e.run(1,d);p=s.pos()[:2];same=same+1 if p==old else 0;old=p
+                    s.last=s.cell();s.e.run(1,d,*(('B',) if getattr(s,'haste',False) or s.belt(d) else ()));p=s.pos()[:2];same=same+1 if p==old else 0;old=p
                     if s.room()!=r:s.enter_wait();return 'room'
                     if not s.control():return s.interrupted(done,tries,what,r)
                     if s.jumped(s.last):                                          # another part of the room, or a fight begins
@@ -92,6 +103,77 @@ class Play:
             s.aside(d,t)
             c=s.cell();q=(c[0]+DIR[d][0],c[1]+DIR[d][1]);avoid=(avoid+[q])[-3:]
         raise Stuck(f'{what}: not there after {tries} plans, at {s.cell()} in room {s.room():X}')
+    def desert(s,done,tries,what):
+        """over ground that pushes him about: from cell to cell with the dash, always towards the next cell of the shortest way, whatever the sand does meanwhile"""
+        r=s.room();s.settle();old=None;still=0;end=s.e.frame+9000;bad={}
+        while s.e.frame<end:
+            if s.room()!=r:return 'room'
+            f=s.floor();ok=lambda x,y:0<=x<f.W and 0<=y<f.H and f.free(x<<8|0x80,y<<8|0xf0,1) and f.free(x<<8|0x80,y<<8|0x90,1)
+            c=s.cell();todo=[c];back={c:None};goal=None
+
+            for q in todo:
+                if done((q[0]<<8|0x80,q[1]<<8|0xff,1),f.exit.get(q)):goal=q;break
+                for dx,dy in DIR.values():
+                    n=(q[0]+dx,q[1]+dy)
+                    if n not in back and ok(*n) and bad.get(n,0)<2:back[n]=q;todo.append(n)
+            if goal is None:                                                      # stairs, rock: the usual way of walking
+                s.rock=True
+                try:return s.walk(done,tries,what)
+                finally:s.rock=False
+            if goal==c:return 'there'
+            way=[]
+            while goal!=c:way.append(goal);goal=back[goal]
+            nx,ny=way[-1]
+            for _ in range(24):
+                x,y,_=s.pos();a,b=(nx<<8|0x80)-x,(ny<<8|0xc0)-y;z=f.c[(y>>8)%f.H*f.W+(x>>8)%f.W][1];v=(0,8,16,32)[z>>2&3];px,py=((0,-v),(0,v),(-v,0),(v,0))[z&3]
+                if abs(a)<=8 and abs(b)<=24:break
+                side=nx==c[0];best=None                                            # the way leads up or down: the middle of the column counts first
+                for m,run in((16,()),(32,('B',))):
+                    for ux in(-1,0,1):
+                        for uy in(-1,0,1):
+                            if ux or uy:
+                                e=abs(a-ux*m-px)*(4 if side else 1)+abs(b-uy*m-py)*(1 if side else 4)
+                                if best is None or e<best[0]:best=(e,run+(() if not ux else ('RIGHT',) if ux>0 else ('LEFT',))+(() if not uy else ('DOWN',) if uy>0 else ('UP',)))
+                s.e.run(1,*best[1])
+                if s.room()!=r:s.enter_wait();return 'room'
+                if not s.control():return s.interrupted(done,tries,what,r)
+                if s.cell()==(nx,ny) and len(way)>1:break
+            p=s.pos()[:2];still=still+1 if old and abs(p[0]-old[0])+abs(p[1]-old[1])<24 else 0;old=p
+            if still>4:bad[(nx,ny)]=bad.get((nx,ny),0)+1;still=0;s.aside(('LEFT','UP','RIGHT','DOWN')[len(bad)%4],len(bad))
+        raise Stuck(f'{what}: not there over the sand, at {s.cell()} in room {s.room():X}')
+    def sprint(s,x,y,most=1500):
+        """dashes to a cell on the shortest way, corners cut: two directions of the pad at once move him as fast along both"""
+        r=s.room();s.settle();f=s.floor();l=s.pos()[2]
+        import heapq
+        for edges in((0x30,0x80,0xd0),(0x80,)):                                   # first only where there is room on both sides, else also through narrow places
+            free=lambda a,b:0<=a<f.W and 0<=b<f.H and all(f.free(a<<8|u,b<<8|v,l) for u in edges for v in(0x90,0xf0))
+            far={(x,y):0};heap=[(0,(x,y))]                                       # distance from the goal, so that he can join the way anywhere
+            while heap:
+                n,q=heapq.heappop(heap)
+                if far[q]<n:continue
+                for dx in(-1,0,1):
+                    for dy in(-1,0,1):
+                        c=(q[0]+dx,q[1]+dy)
+                        if (dx or dy) and free(*c) and (not(dx and dy) or free(q[0]+dx,q[1]) and free(q[0],q[1]+dy)):
+                            v=f.c[c[1]*f.W+c[0]][1];up=v&12 and (v&3)==0;down=v&12 and (v&3)==1
+                            cost=n+(1.05 if dx and dy else 1.01)+(1 if down and dy>0 else -.3 if up and dy>0 else 0)      # from c to q; a belt helps or hinders
+                            if cost<far.get(c,1e9):far[c]=cost;heapq.heappush(heap,(cost,c))
+            if s.cell() in far:break
+        end=s.e.frame+most;old=None;still=0
+        while s.e.frame<end:
+            c=s.cell()
+            if c==(x,y):return 'there'
+            if s.room()!=r or not s.control():return 'scene'
+            N=[(far[c[0]+dx,c[1]+dy],dx,dy) for dx in(-1,0,1) for dy in(-1,0,1) if (c[0]+dx,c[1]+dy) in far and (not(dx and dy) or (c[0]+dx,c[1]) in far and (c[0],c[1]+dy) in far)]
+            if not N:raise Stuck(f'{c} is off the way to {x},{y}')
+            _,dx,dy=min(N);px,py,_=s.pos();mx=(c[0]<<8|0x80)-px;keys=[]
+            if dx:keys.append('RIGHT' if dx>0 else 'LEFT')
+            elif abs(mx)>0x20:keys.append('RIGHT' if mx>0 else 'LEFT')           # keeps to the middle of the column
+            if dy:keys.append('DOWN' if dy>0 else 'UP')
+            s.e.run(1,'B',*keys);p=(px,py)
+            still=still+1 if p==old else 0;old=p
+            if still>12:s.aside('LEFT' if still%2 else 'RIGHT');still=0
+        raise Stuck(f'the dash to {x},{y} took too long')
     def aside(s,d,t=0):
         """somebody's body (it is larger than his cell) stops him: a few dots to the side, away from him"""
         w=s.w;x,y,_=s.pos();party={s.leader(),s.W(0x199),s.W(0x19b)};near=[]
@@ -225,25 +307,39 @@ class Play:
             s.e.tap('A',wait=30)
         raise Stuck(f'the place {x},{y} of map {r:X} does not open')
     def board(s):
-        """on foot to the Dactyls or the Epoch, where they were left (7E029A), and up"""
-        x,y=s.W(0x29a),s.W(0x29c);s.travel((x-1)>>4,(y-1)>>4)
-        for a,goal,less,more in ((0x283,x,'LEFT','RIGHT'),(0x285,y,'UP','DOWN')):          # right onto it
-            for _ in range(30):
-                if abs(s.W(a)-goal)<2:break
-                s.e.run(1,more if s.W(a)<goal else less)
-            s.e.run(6)
-        s.e.tap('A',wait=150)
-    def fly(s,x,y):
+        """on foot to the Dactyls or the Epoch, where they were left (7E029A; the Epoch with wings 7E0290), and up"""
+        x,y=(s.W(0x290),s.W(0x292)) if s.story()>=0xd2 else (s.W(0x29a),s.W(0x29c))
+        if max(abs(s.W(0x283)-x),abs(s.W(0x285)-y))>40:                              # near it already (a clearing two steps high): straight to it
+            for q in((x-1)>>4,(y-1)>>4),(x>>4,y>>4):
+                try:s.travel(*q);break
+                except Stuck as no:last=no
+            else:raise last
+        for n in range(4):
+            if n==2:                                                                 # something in the way both times: around it
+                try:s.travel(x>>4,y>>4)
+                except Stuck:pass
+            for a,goal,less,more in ((0x283,x,'LEFT','RIGHT'),(0x285,y,'UP','DOWN'))[::1-2*(n&1)]:      # right onto it, the other way round next time
+                for _ in range(30):
+                    if abs(s.W(a)-goal)<2:break
+                    s.e.run(1,more if s.W(a)<goal else less)
+                s.e.run(6)
+            s.e.tap('A',wait=150)
+            if s.story()<0xd2 or s.w[0x28f]:break                                    # 7E028F: in the air (Epoch)
+    def landable(s,x,y):
+        """spots of 8 dots where the Epoch can come down, near ones first: 2 x 3 cells must be free of walls and places (C24531)"""
+        ok=lambda a,b:not any(s.shut(a-i,b+j,7) for i in(0,1) for j in(-1,0,1))
+        return sorted(((a,b) for a in range(2*x-11,2*x+13) for b in range(2*y-11,2*y+13) if ok(a,b)),key=lambda q:abs(q[0]-2*x-1)+abs(q[1]-2*y-1))
+    def fly(s,x,y,at=None):
         """over the world map (Dactyl, Epoch) to the cell x, y of 16 dots, and down there; the map goes round (1536 x 1024 dots)"""
         r=s.room()
         for t in range(4):
-            for a,goal,size,(less,more) in ((0x283,16*x+8,1536,('LEFT','RIGHT')),(0x285,16*y+8,1024,('UP','DOWN'))):
+            for a,goal,size,(less,more) in ((0x283,at[0]*8+4 if at else 16*x+8,1536,('LEFT','RIGHT')),(0x285,at[1]*8+4 if at else 16*y+8,1024,('UP','DOWN'))):
                 for _ in range(900):
                     d=(goal-s.W(a)+size//2)%size-size//2
                     if abs(d)<4:break
                     s.e.run(1,more if d>0 else less)
                 s.e.run(20)
-            if abs((16*x+8-s.W(0x283)+768)%1536-768)<8 and abs((16*y+8-s.W(0x285)+512)%1024-512)<8:break
+            if s.spot()==at if at else abs((16*x+8-s.W(0x283)+768)%1536-768)<8 and abs((16*y+8-s.W(0x285)+512)%1024-512)<8:break
         s.e.tap('A',wait=150)                                                     # down; another A would lift off again
         if s.room()!=r:s.enter_wait()
         return s.room()
@@ -278,10 +374,11 @@ class Play:
                 if none==3 and doors<3 and s.doors():none=0;doors+=1
                 s.over=none>5;continue                          # nobody gets near: across a counter
             p0=s.pos()
-            for d,(tx,ty,_) in way[:4]:
-                dx,dy=DIR[d];goal=tx if dx else ty;old=None;same=0
-                while (goal-(s.pos()[0] if dx else s.pos()[1]))*(dx or dy)>8 and same<6:
-                    s.e.run(1,d);q=s.pos()[:2];same=same+1 if q==old else 0;old=q
+            for d,(tx,ty,_) in way[:max(4,len(way)-16)]:                         # a long way in one go, near him a few steps at a time
+                dx,dy=DIR[d];goal=tx if dx else ty;old=None;same=0;t0=s.e.frame
+                if max(abs(s.pos()[0]-tx),abs(s.pos()[1]-ty))>0x180:break                          # off the way
+                while (goal-(s.pos()[0] if dx else s.pos()[1]))*(dx or dy)>8 and same<6 and s.e.frame-t0<150:
+                    s.e.run(1,d,*(('B',) if same>3 and s.sand() else ()));q=s.pos()[:2];same=same+1 if q==old else 0;old=q
                     if not s.control():return False
             if s.pos()==p0:none+=1;s.over=none>5;ban.add((*p0[:2],way[0][0]))
         raise Stuck(f'object {k} at {s.stands(k)} in room {s.room():X} cannot be reached from {s.cell()}')
@@ -348,9 +445,14 @@ class Play:
     def foes(s):
         """hit points of the enemies who stand"""
         return tuple(s.W(0x5fb0+0x80*q) for q in range(8))
+    def book(s):
+        """every fight that is played goes on a list: room, enemies (work/play/fights.txt)"""
+        try:
+            with open(R/'work'/'play'/'fights.txt','a') as f:f.write('%d %s\n'%(s.room(),' '.join('%02X'%v for v in sorted(s.w[0xaf0d+q] for q in range(8) if s.w[0xaf0d+q]!=0xff))))
+        except OSError:pass
     def win(s,limit=6000):
         """everybody who is ready attacks; where the enemies' hit points stop falling, another target, then the techs one after the other; where nothing helps, the party runs (L and R). With `strong` the party's strength is raised, as a well trained one"""
-        s.fights+=1;s.trace.append(('fight',s.room(),s.cell(),s.e.frame));best=None;since=s.e.frame;way=s.first;turn=0
+        s.fights+=1;s.trace.append(('fight',s.room(),s.cell(),s.e.frame));s.book();best=None;since=s.e.frame;way=s.first;turn=0
         for i in range(limit):
             if not s.fight():s.e.run(30);return
             if s.strong:
@@ -362,7 +464,11 @@ class Play:
             t=s.e.frame-since;new=way if t<1500 else {'attack':'other','other':'tech','tech':'run','run':'attack'}[way]
             if new!=way:s.trace.append((new,f,s.e.frame));way=new;since=s.e.frame
             turn+=1
-            if way=='attack':s.e.tap('A',wait=8)
+            if getattr(s,'aim',None):                                             # a certain target: the hand goes there from the first one (the head of a Lavos spawn, never its shell)
+                for k in ['B','A',*s.aim,'A']:s.e.tap(k,wait=12)
+            elif getattr(s,'plan',None):                                           # a plan for this fight: lists of keys, one after the other for whoever is ready
+                for k in s.plan[turn%len(s.plan)]:s.e.tap(k,wait=10)
+            elif way=='attack':s.e.tap('A',wait=8)
             elif way=='other':                                                    # attack, but not the enemy the hand shows first
                 for k in ['A']+['RIGHT','DOWN','LEFT','UP'][turn%4:][:1]*(1+turn//4%3)+['A']:s.e.tap(k,wait=10)
             elif way=='tech':

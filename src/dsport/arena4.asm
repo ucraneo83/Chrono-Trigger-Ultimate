@@ -552,7 +552,66 @@ Complete:                          ; the file: Vortex open; ending 13 gives the 
  sep #$20
  plb
  rts
+; Three endings close with a scene of the scenes' program (packed at C31313, runs at 7E3000) in which "The End" stands for ever, and no script marks them
+; as over: the Dream Project (3, scene 2D) and Beyond Time (1; scene 2E with the Epoch, 2A when it was flown into Lavos). Found by playing them, 2026-12-28;
+; the other closing scenes come back. Now, once "The End" stands, a button newly pressed leads on, as behind the mark of every other ending.
+SceneStart:                        ; in place of the jump into the program. A8 X16
+ php
+ rep #$20
+ lda.l $7E0384
+ and #$0020                        ; the closing scenes (20-2F: the music goes on)
+ beq .go
+ lda.l $7E3026                     ; the program's waiting loop: jsr (address set by the scene) : lda $00 : beq
+ cmp #$00a5
+ bne .go
+ lda.w #$0022|((TheEnd&$FF)<<8)    ; lda $00 : beq becomes jsl TheEnd; the call before it stays, scene 2E changes its address while it runs
+ sta.l $7E3026
+ lda.w #TheEnd>>8
+ sta.l $7E3028
+.go
+ plp
+ jml $7E3000
+TheEnd:                            ; A16; back into the loop while $00 is 0, else behind it. $7E3000 (code that has done its work): the buttons of the last look
+ lda.l $004212                     ; the pad is being read
+ lsr
+ bcs .out
+ lda.l $7E3000
+ eor #$ffff
+ pha
+ lda.l $004218
+ sta.l $7E3000
+ and $01,s
+ and #$fff0
+ sta $01,s
+ pla
+ beq .out
+ lda.l $7E0A20                     ; how far the scene is: at its last command, which leads to itself
+ cmp #$944d
+ beq .stands
+ cmp #$9314
+ bne .out
+.stands
+ sep #$20
+ lda.l !ended
+ and #$3f
+ beq +
+ jmp FieldFrame_over               ; what every other ending does behind its mark; by way of the room its picture would come up again for a second
++
+ rep #$20
+.out
+ lda $00
+ bne .leave
+ pla                               ; the way back out of the loop is not needed
+ sep #$20
+ pla
+ rep #$20
+ jml $7E3023
+.leave
+ rtl
 pushpc
+org $C30073
+assert read4($C30073) == $7E30005C
+ jml SceneStart
 org $C00097
 assert read4($C00097) == $FF39D322
  jsl FieldFrame

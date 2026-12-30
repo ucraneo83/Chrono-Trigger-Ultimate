@@ -8,6 +8,7 @@ for q in range(7):                                                      # a stro
     w[0x2603+0x50*q:0x260b+0x50*q]=(999).to_bytes(2,'little')*2+(99).to_bytes(2,'little')*2;w[0x260b+0x50*q:0x2613+0x50*q]=bytes([99]*8);w[0x262f+0x50*q:0x2637+0x50*q]=bytes([99]*8)
 D={int(a.split(':')[0]):tuple(map(int,a.split(':')[1:])) for a in open(R/'work'/'entall.txt').read().split()}
 e.warp(592,*D[592],170);n=w[0x12000];S=(C.c_ubyte*0x20000).from_address(e.D.retro_get_memory_data(0))
+rolled=False
 for i in range(900):
     here=w[0x1016f]+512 if e.room()==0x1c0 else e.room()
     if here not in way:way.append(here);e.keep()
@@ -23,7 +24,8 @@ for i in range(900):
                 for q in range(3):w[0x5e30+0x80*q:0x5e32+0x80*q]=(999).to_bytes(2,'little')
         else:
             for k,t in (('DOWN',6),('A',20),('DOWN',6),('DOWN',6),('A',16),('A',60),('B',6),('B',6)):e.tap(k,wait=t)
+    elif 594 in way and not rolled and e.roll():rolled=e.skip_roll()                  # the staff roll after ending 13
     else:e.tap('A',wait=16)
     if way[-1]==0x1f6:break
-ok=way==[592,593,594,0x1f0,0x1f2,0x1f6] and w[0x10182]&0x7f==13;e.keep();e.contact('final',4)
-print('PASS' if ok else 'FAIL',f'fight at step {fight}, way {[hex(x) if x<512 else x for x in way]}, ending {w[0x10182]&0x7f}');sys.exit(not ok)
+ok=way==[592,593,594,0x1f0,0x1f2,0x1f6] and w[0x10182]&0x7f==13 and rolled;e.keep();e.contact('final',4)
+print('PASS' if ok else 'FAIL',f'fight at step {fight}, way {[hex(x) if x<512 else x for x in way]}, ending {w[0x10182]&0x7f}, staff roll {rolled}');sys.exit(not ok)

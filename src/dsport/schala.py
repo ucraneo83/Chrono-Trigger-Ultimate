@@ -42,10 +42,10 @@ def build():
     g,asm=pictures(FILE,8);t=bytearray(bytes([5,0,0,0])*20)
     for at,l in ((1,[16]*6),(3,[16]*6),(9,[10,30,30,40]),(11,[16]*4),(13,[16]*4),(15,[40]*3),(16,[10]*2),(17,[10,10,10,10,40])):t[4*at:4*at+len(l)]=l   # as in the DS's file
     return g,asm,ROWS,bytes(t)
-FREE=((0x24B550,0x24B600),(0x24B0FC,0x24B200),(0x24E7CB,0x24E900),(0x24DD2C,0x24DE00),(0x24DA10,0x24DB00))
+FREE=((0x24B550,0x24B600),(0x24B0FC,0x24B200),(0x24E7D3,0x24E900),(0x24DD2C,0x24DE00),(0x24DA10,0x24DB00))
 def room(rom,m):
     """a place for m bytes in the bank of the animations. Only what is known to be free: behind the grid's table (24B500-24B54F), the badges' code (to 24B0FB), the item order
-    (24E6CB-24E7CA, 256 entries) and the portraits. Zeros alone prove nothing: 24B400-24B4FF is a table of the food with many of them"""
+    (24E6CB-24E7D6, 268 entries: the last twelve must stay 0, the viewer asks them for the quest items; the first four bytes from 24E7D3 are only looked at) and the portraits. Zeros alone prove nothing: 24B400-24B4FF is a table of the food with many of them"""
     for a,e in FREE:
         while a+m+4<=e and any(rom[a:a+m+4]):a+=4
         if a+m+4<=e:return a+4
@@ -107,12 +107,18 @@ def persons(rom,store,act,schala):
     from convert import SWEEP,STATUE
     z=TABLE[0x7800:0x7808];assert TABLE[0x7800:0x7820]==4*z and z==b'\0\1\2\3\4\5\xff\0'
     g,a,pal=sweep_pictures();return person(rom,store,act,SWEEP,0xE9,0xCD,0xFE,4,(g,behind(schala[1],a,4),pal),z,bytes([5]*6+[0,0]),schala[0]),person(rom,store,act,STATUE,0xEA,0xCF,0xFD,8,statue_pictures(),b'\0\xff\0\0',bytes([16,0,0,0]))
+def crystal(rom,store,act,numbers,G=0x41,S=0xEB):
+    """the small crystal of rooms 535, 584 and 586 (DS enemy 330), drawn anew for the DS. Its five tiles go behind the five of the set it shares with the original's stones (persons 67 and A2),
+    which keep their pictures"""
+    n=numbers[330];assert act[10*n]==G and rom[0x242300+3*S:0x242303+3*S]==bytes(3) and all(act[10*k+1]!=S for k in range(256))
+    p=int.from_bytes(rom[0x242000+3*G:0x242003+3*G],'little');old=unlz(p-0xc00000 if p>=0xc00000 else p,rom);g,a=pictures('Chara/Chara_%04d'%(263+330),4);assert len(a)==40 and len(old)%32==0
+    rom[0x242000+3*G:0x242003+3*G]=far(store(bytes(old)+g));rom[0x242300+3*S:0x242303+3*S]=far(store.raw(behind(len(old)//32,a,4)));act[10*n+1]=S;return hex(n),len(old)//32,'+',len(g)//32,'tiles'
 def install(rom,store,own,numbers):
     """changes her record: the tables smidge.install() gave back"""
     act=bytearray(own['actors']);n=numbers[ENEMY];assert ROWS[4:11]==b'\0\1\2\3\4\5\xff' and act[10*n:10*n+2]==b'\xa3\x9b',(act[10*n:10*n+10].hex(' '))
     G=free_set(rom,act);assert all(act[10*k+3]!=ANIM and act[10*k+1]!=S for k in range(256)) and rom[0x242300+3*S:0x242303+3*S]==bytes(3)
     g,a,rows,times=build();put(rom,store,G,S,g+sweep_pictures()[0],a)
     was=shades(rom,act,numbers);new=persons(rom,store,act,(G,len(g)//32));m=len(rows)+len(times);at=room(rom,m);rom[at:at+m]=rows+times;row(rom,ANIM,at,at+len(rows))
-    act[10*n],act[10*n+1],act[10*n+3]=G,S,ANIM;assert act[10*n+4]&3==1
-    return dict(own,actors=bytes(act)),('picture set',hex(G),'enemy',hex(n),hex(at),len(g)//32,'tiles',len(a),'bytes of frames','| the Shades animations at',was,'| persons',new)
+    act[10*n],act[10*n+1],act[10*n+3]=G,S,ANIM;assert act[10*n+4]&3==1;stone=crystal(rom,store,act,numbers)
+    return dict(own,actors=bytes(act)),('picture set',hex(G),'enemy',hex(n),hex(at),len(g)//32,'tiles',len(a),'bytes of frames','| the Shades animations at',was,'| persons',new,'| crystal',stone)
 if __name__=='__main__':g,a,r,t=build();print(len(g)//32,'tiles',len(a)//80,'frames',len(r),len(t))

@@ -1,0 +1,63 @@
+# Status (2026-12-30)
+
+**Build 7 (2026-12-30): ROM CRC32 042D0C4F.** Everything main and optional has been played on this ROM by script, and both audits are closed.
+
+What was tested on this very ROM (2026-12-30): the full test on another machine (67 tests; 65 passed, among them all films, the 230 scenes with a fight and all 17 ways to the endings). The other two, the story and the side quests, got stuck at six of their 213 steps. All six were faults of the script (PLAY.md, 00128); they were repaired and played on the PC, with the six steps that follow them. So every one of the 152 steps of the story and the 61 of the side quests has passed on this ROM, though not in one run. On Mesen: marks and per cents on this ROM; a battle, saving, the six enemies, the equipment and the 132 new rooms on candidates of the same day, which differ only in the Extras and in the title. Two audits by a session that did not build it: the first found no fault in the ROM, the second one, repaired (PLAY.md, 00127).
+
+Since build 6:
+- Pictures: the DS game itself was run and its video memory compared with ours, 132 rooms, dots and colours (`tests/t_live.py`). All new rooms have the DS's version of their colours, moving ones too.
+- The title is the original's again: the ribbon with the word ULTIMATE was taken out on the maintainer's wish (2026-12-30). `tests/t_titlepics.py` compares 2200 pictures of the title with the original. The torn C of builds 1 to 6 was our 16 bytes on the sine table (PLAY.md, 00113).
+- Played by script: the story to all endings, the Black Omen, the optional quests, the Lost Sanctum, the Dimensional Vortex and its three Shades, the Fair (`tests/chapters.py`, results in QUESTS.md).
+- Menus checked screen by screen beside the original (`tests/tour.py`): five faults, repaired (PLAY.md, 00122).
+- New equipment by the DS's own rules (`src/dsport/gear.asm`, `docs/GEAR.md`). The rules were compared with the DS's own program, run in an interpreter, not only read.
+- Six enemies of the original behave as on the DS (PLAY.md, 00124).
+- Treasure Atlas: sums of money were shown as a tenth, a gift of six capsules as "Dummy" (PLAY.md, 00125). Found by looking at a page, not by a test: the test asked only whether our page says what our reader read.
+- Extras beside the DS's own code (PLAY.md, 00126): list and order of the things, prices, places of the key items, techs of the combinations, bosses, Lavos. `work/pagecmp.py` compares the finished pages with what the DS's routines give.
+- What v0.36 had invented is out: quest list behind SELECT, badge hand-out, equipment effects (`src/dsport/old.asm`). Its Vortex passages and Arena code still lie in the ROM, asleep: they hang on room 1EC, and no way leads there (`tests/t_doors.py`).
+
+Decisions of the maintainer: SNES version first, a 3D version may follow; the whole DS script and names; the DS's own rules instead of invented ones; no touch controls, one screen, the SNES's windows and pad; the films at the DS's moments; the DS's staff roll is in.
+
+## Done
+- One build: `python build.py` (v0.36 parts), then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`. The byte-identical v0.36 is git tag `v036-baseline`.
+- Extras pictures repacked (zpack.*): 567 KB freed, no picture removed; the Extras' first menu, garbage up to v0.36, is right again.
+- v0.32-v0.36 had lost the data of 17 DS items (an installer wrote into an old copy of the ROM); they are back. Quest items are saved bits shown as F9-FE (quest.asm).
+- 133 of the DS's 134 reachable rooms run with the DS's scripts, enemies, items, texts, colours, tile sets, piece tables and third layers (CONVERTER.md). Twenty copies of a test room (512-531) and 588, 590 are left out: nothing leads there.
+
+- The whole DS story: 26 text tables and 479 room scripts replace the original's (story.py). Room 0 (start-up) keeps its own script.
+- World maps: the DS's exits, scripts and map changes (worlds.py). Ways in: Vortex 595 (1000 A.D.), 661 (2300 A.D.), 662 (12,000 B.C.); Sanctum 654 (600 A.D.), 653 (65,000,000 B.C.). Saved flags 7F01FA (scene pending) and 7F01FB (open), as on the DS.
+- The 87 treasure chests of the DS rooms (chests.py), the DS's three new shops (25-27); new equipment checked against the DS's tables.
+- The DS's names in full for items, techs and enemies (names.py, names.asm, narrow.py): lists draw them with narrow letters, eleven cells a name. Descriptions, enemy messages, battle results, places, chapters, eras, chest messages: the DS's (misc.py; lines too wide for the SNES window are shortened by hand in TRIM).
+- The DS changed none of the original's numbers: stats, prices, shops 0-23, enemies, rewards, techs were compared one by one; growth, experience, costs and enemy attacks on 2026-12-30. It did change the behaviour of six original enemies: in since then (PLAY.md, 00124).
+- World maps: swirls over the new entrances in the DS's colours (pictures and colours copied in at map load; colour rows 6 and 3, `tests/t_whirls.py`), names of places up to 128 dots wide. The Sanctum opens by the DS's own story script (room 477, then the scenes on the maps of 65,000,000 B.C. and 600 A.D.); the Vortex is open in a New Game +.
+- About 180 KB of the ROM are free. build_rooms.py places the largest pieces first when space gets scattered.
+
+- Scripts were compared with the original's command by command (work/scriptdiff.py): 45 the same, 443 with the DS team's changes, all 692 kinds read. The original's wipes at memories and dreams (FF 92-95), lost on the DS, are back (story.py, wipes()).
+- Answers of questions: the DS's scripts count lines of the DS's window; command C0/C3/C4 carries in its upper four bits how far our line lies lower (arena.asm, ChoiceLine).
+
+## Things learnt that are easy to get wrong
+- A byte too many in a script is "end of scene": in builds 1 and 2, in the prison of the Tyrano Lair (room 12E) opening something with A takes the controls away for good; room 6D has the same fault. Cause: the DS's command BE has seven operands, not six, and the byte left over is "end of scene". Found from the scripts alone (tests/t_scripts.py). Loading every room did not show it.
+- Zeros are no proof of free space. $24B400-$24B4FF is v0.36's food table and full of them; schala.py may only use areas shown to be free (FREE).
+- Room 652's statues appear only with certain flags (3E 1E 0D): an empty hall in a test does not mean that they are missing. In builds 1 and 2 they are there, but Marle and Frog from behind, Lucca and Ayla in another pose, all too white.
+- Figures: an enemy's record on the DS may still name an old picture set of the original; the DS itself takes file 263 + enemy number. Schala (259) was a blue flower until tests/t_figures.py compared all 129 with the DS dot for dot. Animation rows C4-C7 are new on the DS (PS_BIN/SlotAddress.bin from 7880 on; an animation n begins at 4 * n). The engine takes a quarter of the way to the next pointer as the step between directions; two equal pointers = one row for all four (schala.py).
+- Figure formats: size class 0 = 4 blocks, 1 = 8, 2 = three times 4; of each lot the upper halves' tile numbers first, then the lower ones, then the places. The heroes' pictures (0-6) are not packed.
+- A fight is running exactly while $7F2000 differs from the room's object count; the fight's table also names enemies who wait elsewhere.
+- Work memory in battle: the spells write up to $7EFFFF. Nothing of ours may stay there during a fight. The names' notes lie in save memory bank $3A ($31-$39: portraits of v0.36; $3A6400-$3F7FFF are free). Until 2026-12-27 15:00 a fight stopped for good when a list was opened while somebody cast (tests/t_lists.py).
+- The DS halves the doubled object and hero numbers in commands 21 and 22, so its scripts contain odd ones; on the SNES they read the wrong place. The scene after each of the three Shades waited for ever (rooms 645-647, convert.py, tests/t_shades.py). Winning a fight is not enough: play on until the scene has ended.
+- A FAIL that looks like the test's fault must be proven so: of five failing tests on 2026-12-27 two hid faults that stop the game.
+- A room that loads is no proof that it can be used: with a DS state taken for 0 none of the End of Time's light columns worked (found 2026-12-27 by tests/t_columns.py). Test the use of a place, not its picture.
+- DD/DE/DF do nothing when the room is the same; E0 goes to the same room again. Loading a room switches walking off when it was off.
+- Reset: `lda #$80 : sta $2100 : stz $4200 : jml $00FF00`, never `jml [$FFFC]` (the bank byte is the IRQ vector's).
+- Menus: lists use the 16-colour layer (tiles from VRAM 0), the equipment page's left list the 4-colour layer (tiles from $E000). Free tiles and WRAM $7E6400-6DFF were proven free by filling them with garbage and comparing pictures.
+- Battle: messages use tiles 100-11F and 130-14F in turn; only 150-15A and 180-195 are free.
+- World maps: sprite tiles 1E0-1FF are where the name of a place is drawn.
+- asar calculates strictly from left to right: $E0+!i*2 is ($E0+i)*2.
+- Tests: room 629 has a thief who takes Potions or 500 G and leaves without a fight; START pauses the game; room 576 plays a scene until 7F0111 bit 3 is set.
+
+## Where things are (src/dsport)
+convert/assemble/events (scripts), dialog/text/snestext/story (texts), chips/restore/maps/tilesets.asm (pictures), foes/battle/slots (enemies), quest.asm (quest items, chests), names/narrow/misc + names.asm (names and small texts), worlds (world maps), dsdraw (draws a DS room from its files: the truth for t_truth), build_rooms (puts all in), dsrooms.asm (engine).
+Tests (all of them: `tests/run_all.py`): t_all (rooms load), t_truth (pictures against the DS), t_pieces (every map cell), t_foes (fights in the rooms, gold), t_arena, t_original (original enemies), t_items, t_names, t_misc, t_places, t_chests, t_shops, t_gear, t_ngplus, t_worlds, t_exit, t_battle, t_save, t_text, t_extras (compare rom 3 16 / 11 16), t_zpack.
+
+## Open
+- A fresh copy of the repository cannot be built: 35 inputs in `src/` were taken from the games by earlier tools that form one chain with screenshots and older versions of the ROM. Only the small DS tables (ds3 to ds18, shades, dream) are plain cuts from the DS program. Way out: find out which inputs still reach the ROM (the Arena files league21 and forms22 were replaced, the Extras pages redrawn), drop the others and write short extractors for the rest. The film tool is not here either.
+- The original's own arithmetic: when damage times (256 - defence) is an exact multiple of 65,536, the SNES takes it for 0 and deals 1 (about one hit in 60,000). The DS calculates right. Left as it is.
+- Extras: closed entries are passed over; the DS shows them as ???.

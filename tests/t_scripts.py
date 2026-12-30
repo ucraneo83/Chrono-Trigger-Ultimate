@@ -56,4 +56,7 @@ for r in [*range(0x1f0),*range(532,669)]:
     for (v,k),p in waits(c,at).items():
         if (v,k) not in old and (r,v) not in {(641,0x64),(588,0x13),(590,0x13),(628,0x13),(625,0x09)}:bad.append(('room',hex(r),'at',p,bytes(c[p:p+at[p]]).hex(' '),f'waits for a value of variable {v:02X} that nothing in the room writes'))
 print('rooms asked for conditions that can never hold',asked)
+# the name of Lucca's mother opens the machine (room 4): the DS asks for the language, 0 = Japanese L A L A, else L A R A. Until 2026-12-29 the converter filled in 0 and the English name was refused
+_,_,c,at=events.parse(unlz(at24(0x3cf9f0+3*event_id(4)),rom));ask=[c[p+1] for p in sorted(at) if c[p]==0x4F and c[p+2]==0x3C]
+if ask!=[1]:bad.append(('room 0x4','the language in variable 3C is',ask,'instead of 1: L A R A is refused'))
 print('FAIL' if bad else 'PASS','scripts read',read,'compared with the original',pairs,'bad',len(bad));[print("  ",*b) for b in bad[:60]];sys.exit(bool(bad))

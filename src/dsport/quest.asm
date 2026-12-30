@@ -35,6 +35,21 @@ assert read4($C01E72) == $C1800322
 %wrap($C25BB8,badgeName,QuestName)
 
 org !quest
+QuestSaid:                     ; first in this bank: arena.asm is assembled on its own and calls the address. A8 = $30 + number of a quest item the script has just given (command FD 30-3B): the message names it
+ php
+ rep #$30
+ and #$000F
+ tax
+ lda.w #$0001
+-
+ dex
+ bmi +
+ asl a
+ bra -
++
+ dec a
+ and.l !held
+ jmp CountHeld
 ChestStart:                    ; A16, X = room * 2
  cpx.w #!proxy*2
  beq +
@@ -96,6 +111,7 @@ ChestItem:                     ; A8 = 1 (add item), X16 Y = item; $7F0200 = item
  dec a
  and.l !held
  and #$0FFF
+CountHeld:
  ldy #$00F9
 -
  lsr a
@@ -296,6 +312,23 @@ QuestDesc:                     ; A8 = item: table of descriptions in $020D-F
  sep #$20
  lda.b #!itemdesc>>16
  sta.w $020F
+ rtl
+; for dsrooms.asm, whose own part is full
+LargePose:              ; A8, X = object: carry set for a fixed pose in a room of the original
+ lda.w $1780,x
+ cmp #$03
+ bne +
+ lda.w $0100
+ cmp.b #!proxy
+ bne ++
+ lda.w $0101
+ and.b #1
+ beq ++
++
+ clc
+ rtl
+++
+ sec
  rtl
 print "quest code ends ",pc
 QuestNames:

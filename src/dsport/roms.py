@@ -40,7 +40,10 @@ def unlz(a,rom=SNES):
             else:out.append(rom[p]);p+=1
         if p==end and rom[p]&63: end=a+word(p+1,rom);p+=3;group(end)
     return bytes(out)
-ROOMS=[i for i in range(0x1f0) if not 0x1c0<=i<0x1d0]
+# Room numbers nobody leads to in either game (exits, scripts, world maps; tests/t_doors.py): 1C0 carries our DS rooms, the rest stand for those the maps lead to.
+# Until 2026-12-29 all of 1C0-1CF counted as empty: the way into the Black Omen (1C1) led to the Vortex, and eight real rooms kept the original's scripts.
+SPARE=(0x1c0,0x1c4,0x1c5,0x1c6,0x1c7,0x1cd,0x1ce,0x1cf)
+ROOMS=[i for i in range(0x1f0) if i not in SPARE]
 def event_id(room): return word(0x360008+14*room)
 @lru_cache(None)
 def snes_event(room):

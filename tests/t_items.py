@@ -24,4 +24,8 @@ for held in (0b000000000101,0b111000100000,0b000000000000):
     for _ in range(n):e.tap('DOWN',wait=14);e.keep()
     k=bag();e.load(s)
     for i in range(256):w[0x2400+i]=k[i] if i<len(k) else 0;w[0x2500+i]=i<len(k)
+e.load(b);a=[];                                                                              # SELECT held while the bag opens: nothing else (v0.36 had a quest list there)
+for keys in ((),('SELECT',)):
+    e.load(b);e.tap('X',wait=70);e.tap('RIGHT',wait=45);e.run(4,'A',*keys);e.run(60,*keys);e.run(60);a.append(b''.join(e.rgb()[2]))
+check(a[0]==a[1],'SELECT held while the bag opens changes nothing');e.keep()
 e.contact('items',5);sys.exit(bad)

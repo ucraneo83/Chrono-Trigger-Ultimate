@@ -47,7 +47,8 @@ def scenes():
         out.append((p,ways,place))
     return n,out
 HANG={2,3,4,5,6,7,0x92,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0x9C,0x9D,0x9E,0x9F,0xA0,0xA1,0xB5,0xB6,0xB7,0xC0,0xC1,0xC2,0xC3,0xC4,0xD9}      # commands that take until something is done
-KNOWN={(587,2399):'the opening of the room runs at the same time here and waits for the party at its own place; in play it is long over'}
+KNOWN={(587,2399):'the opening of the room runs at the same time here and waits for the party at its own place; in play it is long over (all six groups of the room are fought in tests/story.py reptites)'}
+def known(r,p):return next((t for (a,b),t in KNOWN.items() if a==r and abs(b-p)<16),None)      # the place moves by a few bytes when a command before it changes
 OFF={(532,1102):'the room removes the object that calls it (0A 22) at its start',(537,703):'its trigger has no place in the room',(572,490):'the room removes its four enemies at its start, nobody calls it',
  (603,1391):'the room removes the three objects that call it at its start',(634,1212):'its trigger removes itself at once (0A 14)',(634,1585):'the room switches its trigger off (0B 22), nothing switches it on'}      # fights the DS's own scripts have shut down
 PLAYED={(603,1470),(609,473)}                                                      # begin on foot: t_walkfights.py
@@ -134,7 +135,7 @@ for r in want or sorted(DOOR):
         if fought is None and (r,p) in OFF:print('off  ',r,f'fight at {p}:',OFF[r,p],flush=True)
         elif fought is None and (r,p) in PLAYED:print('foot ',r,f'fight at {p}: begins on foot, t_walkfights.py',flush=True)
         elif fought is None:none.append((r,p));print('none',r,f'fight at {p}: not reached from',ways,how or hang[:4],flush=True)
-        elif how is None and (r,p) in KNOWN:print('known',r,f'fight at {p}:',KNOWN[r,p],flush=True)
+        elif how is None and known(r,p):print('known',r,f'fight at {p}:',known(r,p),flush=True)
         elif how is None:stuck.append((r,p));e.keep();print('STUCK',r,f'fight at {p}, object {o} from {s}; hanging:',hang[:7],'| standing still anyway',sorted(still),flush=True)
         else:print('ok  ',r,f'fight at {p}, object {o} from {s}:',how,f'| standing still anyway {sorted(still)}' if still else '',flush=True)
 print('scenes',total,'| stuck',stuck,'| fight not reached',none)

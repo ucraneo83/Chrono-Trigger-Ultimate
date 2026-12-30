@@ -38,10 +38,15 @@ def flow(z,starts,ds=False):
             if 0x1b<=c<=0x27 or c in(0x3d,0x4c,0x4d):t=z[p+n-1];st.append(p+(t-256 if t>127 else t))          # counted from the command itself
             p+=n
     return seen,bad
-FIRST=0x1c1      # spare room numbers of the original stand for the DS rooms the world maps lead to (dsrooms.asm, DsRecord)
+STAND=SPARE[1:]  # spare room numbers of the original stand for the DS rooms the world maps lead to (dsrooms.asm, DsRecord)
 def alias(room,used):
     if room not in used:used.append(room)
-    assert len(used)<=8;return FIRST+used.index(room)
+    assert len(used)<=len(STAND);return STAND[used.index(room)]
+def stand_table(used):
+    """for 1C0-1CF: which DS room (less 512) the number stands for; FF: a room of the original's own"""
+    t=bytearray(b'\xff'*16)
+    for n,r in zip(STAND,used):t[n-0x1c0]=r-512
+    return bytes(t)
 def script(n,used):
     """the DS's world script as SNES bytes: every command keeps its place, what does not fit there goes behind the script.
     52 is no filler: it means "stay here for ever" (handler C21C81). Until 2026-12-28 the map on the monitor of 2300 A.D. stopped there, black, and ten movements in 12,000 B.C."""

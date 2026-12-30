@@ -2,12 +2,13 @@
 import ctypes as C,sys,struct,zlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-C.windll.kernel32.SetPriorityClass(C.c_void_p(-1),0x4000)          # below normal: workspace rule
+WIN=sys.platform=='win32'
+if WIN:C.windll.kernel32.SetPriorityClass(C.c_void_p(-1),0x4000)   # below normal: workspace rule
 KEY=dict(B=0,Y=1,SELECT=2,START=3,UP=4,DOWN=5,LEFT=6,RIGHT=7,A=8,X=9,L=10,R=11)
 class Game(C.Structure):_fields_=[('path',C.c_char_p),('data',C.c_void_p),('size',C.c_size_t),('meta',C.c_char_p)]
 class Nds:
     def __init__(s,save=None):
-        s.D=D=C.CDLL(str(ROOT/'toolchain'/'desmume'/'desmume_libretro.dll'));s.keys=0;s.pic=None;s.fmt=0;s.touch=None;s.frame=0;s.opt={}
+        s.D=D=C.CDLL(str(ROOT/'toolchain'/'desmume'/('desmume_libretro.dll' if WIN else 'desmume_libretro.so')));s.keys=0;s.pic=None;s.fmt=0;s.touch=None;s.frame=0;s.opt={}
         s.dir=str(ROOT/'work'/'nds').encode();V=C.c_void_p;U=C.c_uint
         class Var(C.Structure):_fields_=[('key',C.c_char_p),('value',C.c_char_p)]
         s.log=C.CFUNCTYPE(None,U,C.c_char_p)(lambda l,v:None)

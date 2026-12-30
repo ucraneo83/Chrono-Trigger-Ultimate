@@ -222,6 +222,7 @@ StringKinds:
 !entry = $6C68
 !left = $6C6A
 !first = $6C6C
+!last = $6C6E
 !full = $6C70                  ; per entry of !send: 0 = free, else place + 1
 MenuName:                      ; A16 = name, X16 = place in the tilemap buffer, colour in $7E (direct page): eleven cells. X moves on
  phb
@@ -239,7 +240,7 @@ MenuName:                      ; A16 = name, X16 = place in the tilemap buffer, 
  ldx.w #46
 +
  sty !first
- stx !slot
+ stx !last
  lda !name
 -
  cmp !ids,x
@@ -252,21 +253,12 @@ MenuName:                      ; A16 = name, X16 = place in the tilemap buffer, 
  cpx !first
  bcs -
 +
- ldx !slot                     ; not there: the place not used for longest
- lda !ages,x
--
- cmp !ages,x
- bcc +
- lda !ages,x
- stx !slot
+ jsr Oldest                    ; not there: the place not used for longest
+ lda !ids,x
+ beq +
+ jsr Standing                  ; all have been used: a list that scrolls draws only its new row, the others must not lose their places
+ jsr Oldest
 +
- dex
- dex
- bmi +
- cpx !first
- bcs -
-+
- ldx !slot
  lda !name
  sta !ids,x
  jsr StringOf
@@ -298,41 +290,26 @@ MenuName:                      ; A16 = name, X16 = place in the tilemap buffer, 
  cmp.w #28
  bcc .tile
 .word                          ; 4 colours: as drawn
- lda.w $0000,y
- sta.w $0000,x
-!i = 2
-while !i < 16
- lda.w !i,y
- sta.w !i,x
-!i #= !i+2
-endwhile
- tya
- clc
- adc.w #16
- tay
- txa
- clc
- adc.w #16
- tax
- dec !left
- bne .word
+ txy
+ ldx.w #!draw
+ lda.w #175
+ mvn $7E,$7E
  bra .drawn
 .tile
-!i = 0
-while !i < 16
- lda.w !i,y
- sta.w !i,x
- stz.w !i+16,x
-!i #= !i+2
-endwhile
+ lda.w $0000,y
+ sta.w $0000,x
+ stz.w $0010,x
+ iny
+ iny
+ inx
+ inx
+ tya
+ and #$000F
+ bne .tile
  txa
  clc
- adc.w #32
+ adc #$0010
  tax
- tya
- clc
- adc.w #16
- tay
  dec !left
  bne .tile
 .drawn
@@ -389,6 +366,70 @@ endwhile
  inx
  dey
  bne -
+ rts
+Oldest:                        ; X = 2 * the place not used for longest, also in !slot
+ ldx !last
+ lda !ages,x
+-
+ cmp !ages,x
+ bcc +
+ lda !ages,x
+ stx !slot
++
+ dex
+ dex
+ bmi +
+ cpx !first
+ bcs -
++
+ ldx !slot
+ rts
+Standing:                      ; every name that begins in this column of the map ($2E00 or $4E00, 32 rows) counts as used just now
+ lda !spot
+ and #$003F
+ ldx !first
+ beq +
+ clc
+ adc #$2000
++
+ clc
+ adc #$2E00
+ tay
+.row
+ lda $0000,y
+ and #$03FF
+ beq .next
+ sta !entry
+ lda !last
+ asl #2
+-
+ tax
+ lda.l MenuPieces,x
+ cmp !entry
+ beq .stands
+ txa
+ sec
+ sbc #$0008
+ bmi .next
+ cmp.w #112                      ; the first place of the 4-colour layer
+ bcs -
+ ldx !first
+ beq -
+ bra .next
+.stands
+ txa
+ lsr #2
+ tax
+ lda !clock
+ sta !ages,x
+.next
+ tya
+ clc
+ adc #$0040
+ tay
+ and #$1FFF
+ cmp #$1600
+ bcc .row
  rts
 SendBuffers:
  dw !send,!send+352,!send+704,!send+1056,!send+1408
@@ -1276,6 +1317,36 @@ org $C2ECB5
 assert read4($C2ECB5) == $9D00019D
  jsl KeepPage
  nop #2
+org $C2A283
+SignCells:
+assert read4($C2A283) == $FFCE88BF
+assert read4($C2A2B6) == $FFCE92BF
+ lda.l $FFCE88,x               ; the element's sign beside a face, twelve cells. Someone without an element (Robo, Ayla) gets empty
+ beq .none                     ; cells: the original names the empty tiles 0-11 there, and eleven of them hold a name now
+ ldy #$0000
+.cell
+ sta $2EEC,y
+ clc
+ adc #$0006
+ sta $2F2C,y
+ sbc #$0004                    ; carry is clear: minus five
+ iny
+ iny
+ cpy #$000C
+ bcc .cell
+ bra .there
+.none
+ ldy #$000A
+.empty
+ sta $2EEC,y
+ sta $2F2C,y
+ dey
+ dey
+ bpl .empty
+.there
+assert pc() <= $C2A2B6
+ padbyte $EA
+ pad $C2A2B6
 org $C2A3F9                    ; the four pieces of equipment: twelve cells take the colour, not eleven
 assert read3($C2A3F9) == $1C0BA9
  lda #$1C0C
@@ -1296,6 +1367,18 @@ assert read3($C2B055) == $00FF29
 org $C2B064                    ; the name takes the colon's cell too, so that quantity and kind stay where they were
 assert read4($C2B064) == $00297DA5
  bra $0B
+org $C2B7E0                    ; the list of techs scrolls: a sign and eleven cells of name are twelve cells, not eleven
+assert read3($C2B7E0) == $0015A9
+ lda #$0017
+org $C2B7E9                    ; the other way, from the last byte of the row
+assert read3($C2B7E9) == $3338A9
+ lda #$333B
+org $C2B7EE
+assert read3($C2B7EE) == $33B8A9
+ lda #$33BB
+org $C2B7FC
+assert read3($C2B7FC) == $0015A9
+ lda #$0017
 org $C2BDAC
 assert read2($C2BDAC) == $0BA9
  lda #$0C

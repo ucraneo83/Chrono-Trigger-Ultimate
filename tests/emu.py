@@ -2,12 +2,13 @@
 import ctypes as C,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-C.windll.kernel32.SetPriorityClass(C.c_void_p(-1),0x4000)          # below normal: workspace rule
+WIN=sys.platform=='win32'
+if WIN:C.windll.kernel32.SetPriorityClass(C.c_void_p(-1),0x4000)   # below normal: workspace rule
 KEY=dict(B=0,Y=1,SELECT=2,START=3,UP=4,DOWN=5,LEFT=6,RIGHT=7,A=8,X=9,L=10,R=11)
 class Game(C.Structure):_fields_=[('path',C.c_char_p),('data',C.c_void_p),('size',C.c_size_t),('meta',C.c_char_p)]
 class Emu:
     def __init__(s,rom,sram=None,folder=None):
-        s.D=D=C.CDLL(str(ROOT/'toolchain'/'snes9x'/'snes9x_libretro.dll'));s.keys=0;s.pic=None;s.fmt=0;s.frame=0
+        s.D=D=C.CDLL(str(ROOT/'toolchain'/'snes9x'/('snes9x_libretro.dll' if WIN else 'snes9x_libretro.so')));s.keys=0;s.pic=None;s.fmt=0;s.frame=0
         s.dir=str(folder or ROOT/'work'/'emu').encode();Path(s.dir.decode()).mkdir(parents=True,exist_ok=True);V=C.c_void_p;U=C.c_uint
         def env(c,p):
             if c in(9,30,31):C.cast(p,C.POINTER(C.c_char_p))[0]=s.dir;return True
@@ -68,6 +69,20 @@ class Emu:
             for y in range(h):rows.append(b'\0'+b'\x40\x40\x40'.join((p[2][y][:3*w] if y<p[1] else blank) for p in g)+(b'\x40\x40\x40'+blank)*(cols-len(g)))
         W=w*cols+cols-1;k=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
         p=ROOT/'work'/'shots'/(name+'.png');p.write_bytes(b'\x89PNG\r\n\x1a\n'+k(b'IHDR',struct.pack('>2I5B',W,len(rows),8,2,0,0,0))+k(b'IDAT',zlib.compress(b''.join(rows),6))+k(b'IEND',b''));return p
+    def roll(s):
+        """the DS version's staff roll is running (src/dsport/staff.asm: which picture, how far, bank of the lines)"""
+        return 1<=s.w[0xeb]<=9 and any(s.w[0xe3:0xe6]) and s.w[0xe2]>=0x40
+    def skip_roll(s,most=1200):
+        """waits for the staff roll, lets it run for two seconds and ends it with START; False when none came or START did not end it"""
+        for _ in range(most):
+            if s.roll():break
+            s.run(1)
+        else:return False
+        s.run(120);assert s.roll();s.run(6,'START')
+        for _ in range(300):
+            if not s.roll():return True
+            s.run(1)
+        return False
     def room(s):return s.w[0x100]|(s.w[0x101]&1)<<8
     def field(s):
         """From the title with the test save to standing in a field room (a hut in Ioka)."""
@@ -81,3 +96,5 @@ class Emu:
         if room>=512:s.w[0x1016f]=room-512;dest=0x1c0
         else:dest=room
         s.w[0x112]=dest&255;s.w[0x113]=dest>>8;s.w[0x114]=x;s.w[0x115]=y;s.w[0x116]=1;s.w[0x117]|=0x80;s.run(wait)
+import os
+if os.environ.get('CORE')=='mesen':from emu_mesen import Emu                     # the same tests on Mesen (tests/emu_mesen.py)

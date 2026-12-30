@@ -1,4 +1,4 @@
-import sys;sys.path.insert(0,'D:/ClaudeCode/ChronoTriggerUltimate/src/dsport')
+import sys;sys.path.insert(0,__file__.rsplit('need.py',1)[0])
 from convert import *
 A=list(align());T=Tables([(a,b) for r,S,D,ops in A for t,i,j,k,l in ops if t=='equal' for a,b in zip(S[i:j],D[k:l])])
 need=collections.defaultdict(collections.Counter);where=collections.defaultdict(set);tot=ok=0;clean=0;ev=sorted({int.from_bytes(ds_room(i)[12:14],'little') for i in range(512,669)})

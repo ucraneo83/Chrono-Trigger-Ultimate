@@ -1,5 +1,5 @@
 """Entry points of the ready DS rooms, from the DS's scripts and exits. Writes work/entries.txt for t_all.py."""
-import sys;sys.path.insert(0,'D:/ClaudeCode/ChronoTriggerUltimate/src/dsport')
+import sys;from pathlib import Path;sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'/'dsport'))
 from build_rooms import *
 ready=[512,513,519,525,531,582,588,590,600,625,626,627,628,629,630,631,632,633,634,635,636,637,638,639,640,641,642,643,644,650,651,656,657,658,659,660,668]
 ent=collections.defaultdict(collections.Counter)

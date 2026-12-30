@@ -52,6 +52,7 @@ for f,name in sorted(FILES_.items()):
         z=plain(rom[p:e]);n+=1;want=DS(b);got=[0x0d if c in(0x0d,0x0e,0x0f) else c for c in z if not isinstance(c,tuple) and (0x0d<=c<=0x0f or 0x13<=c<=0x20)]
         if want!=got:bad.append((name,i,'names',[hex(c) for c in want],[hex(c) for c in got],text.show(b)[:70]))
         x=letters(re.sub(r'\{c6\}\{95\}.*?\{c6\}\{96\}|\{..\}','',re.sub(r'\{c6\}\{(99|9a|9b|9c)\}',lambda m:'ABXY'[int(m[1],16)-0x99],text.show(b))));y=letters(snestext.show(bytes(c for c in z if not isinstance(c,tuple) and c>=0xa0 and c!=0xee)))
+        x=x.replace(letters('SECUIRTY'),letters('SECURITY'))                       # a misprint of the DS (five times in room 622), put right in dialog.py, SLIPS
         if x!=y:bad.append((name,i,'words',x[:60],y[:60]))
         if text.show(b).count('*')!=z.count(0xf2):bad.append((name,i,'asterisks',text.show(b).count('*'),z.count(0xf2)))
         if re.search(r' - ?(!|\?|$)',snestext.show(bytes(c for c in z if not isinstance(c,tuple)))):bad.append((name,i,'dash apart',text.show(b)[:60]))

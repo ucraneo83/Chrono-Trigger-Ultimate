@@ -18,7 +18,7 @@ for q in [*range(0,495),*range(532,669)]:                                       
     for p in at:
         if 0xDC<=c[p]<=0xE1:arrive[int.from_bytes(c[p+1:p+3],'little')].add((c[p+4],c[p+5]))
 def search(r,cells,W,X):
-    F=Floor(cells,W,X);got=set();seen=set()
+    F=Floor(cells,W,X);got=set();seen=set();v=rom[MAP-14*N+14*(r-512)+10:MAP-14*N+14*(r-512)+14];F.top=0 if v[0]&128 else v[1];F.gate=rom[0x5b71]==0x22      # the camera's limits: left, top, right, bottom
     for x,y in [*START.get(r,[]),*sorted(arrive[r])]:
         if (x%F.W,y%F.H) in seen:continue
         s,o,_=F.search(F.start(x,y));got|=set(o);seen|={((v[0][0]>>8)%F.W,(v[0][1]>>8)%F.H) for v in s.values()}

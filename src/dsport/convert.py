@@ -61,6 +61,13 @@ class Tables:
             elif o==0x88 and a[1]>>4==8 and b[1]==a[1]:pal[0x88,b[2]][a[2:]]+=1
         self.votes={'area':area,'dialogue':dlg,'item':item,'palette':pal}
         self.area,self.dlg,self.item,self.pal=({k:c.most_common(1)[0][0] for k,c in t.items()} for t in (area,dlg,item,pal))
+    named=frozenset();ahead=()                                                      # texts with an item's name in them (build_rooms.texts); the commands after the present one (assemble.py)
+    def names_it(self):
+        """is the item given now named by the next message, without the script saying which it is?"""
+        for c in self.ahead[:5]:
+            if c[0]==0xCA or c[0]==0x4F and c[2]==0:return False
+            if c[0] in(0xBB,0xC0,0xC1,0xC2,0xC3,0xC4):return (self.table,c[1]|c[2]<<8) in self.named
+        return False
     def __call__(self,c):
         """SNES bytes for one DS command; b'' = lower-screen command that has no use here."""
         o=c[0];w=lambda i:int.from_bytes(c[i:i+2],'little')
@@ -76,7 +83,7 @@ class Tables:
             if v>255:raise Need(f'{what} {v}')
             return bytes([v])
         adr=lambda:(get(self.area,c[1],'area')+c[2]).to_bytes(3,'little')
-        if o==0x48 and c[1]==65:return bytes([0x4F,0,c[3]])                    # is something open on the lower screen: never (room 4)
+        if o==0x48 and c[1]==65:return bytes([0x4F,1,c[3]])                    # the language: 0 is Japanese, where the name of Lucca's mother is entered as L A L A (room 4); English L A R A
         if o==0x48 and c[1]==12:return bytes([0x4F,1,c[3]])                    # may the light columns of the End of Time be used: always (with 0 none of them works)
         if o==0x4A and c[1]==76:return b''                                     # a setting of the lower screen (room 87)
         if o in(0x48,0x49,0x4A,0x4B,0x4C,0x4D):return bytes([o])+adr()+c[3:]
@@ -104,7 +111,8 @@ class Tables:
         if o==0xCA and 0x4014<=w(1)<=0x401B:return bytes([0xFD,0x10+w(1)-0x4014])   # training items are counted by the Arena
         if o==0xFD:return c
         if o in(0xC9,0xCA,0xCB) and 0x5019<=w(1)<=0x5024:                       # quest items are bits at $7F01B0 (quest.asm)
-            i=w(1)-0x5019;a,b=0xB0+i//8,i%8;return bytes([0x16,a,1<<b,0x86,c[3]]) if o==0xC9 else bytes([0x65 if o==0xCA else 0x66,0x80|b,a])
+            i=w(1)-0x5019;a,b=0xB0+i//8,i%8;return bytes([0x16,a,1<<b,0x86,c[3]]) if o==0xC9 else bytes([0x65 if o==0xCA else 0x66,0x80|b,a])+(bytes([0xFD,0x30+i]) if o==0xCA and self.names_it() else b'')
+        if o==0xCA and self.names_it():n=get(self.item,w(1),'item');return bytes([0x4F,n,0,0xCA,n])         # the DS's command also notes the item for the message after it; here variable 0 holds it
         if o in(0xC9,0xCA,0xCB,0xD7):return bytes([o,get(self.item,w(1),'item')])+c[3:]
         if o==0xD5:return bytes([o,c[1],get(self.item,w(2),'item')])
         if 0xDC<=o<=0xE1:
@@ -132,7 +140,8 @@ class Tables:
             _,n,x,y,b,h,j=c;return bytes([0x21,n,0x70,0x71, 0x12,0x70,x,4,18, 0x12,0x70,x+b,5,13, 0x12,0x71,y,4,8, 0x12,0x71,y+h,5,3, 0x10,3, 0x10,j])
         if o==0x93:return bytes([0x4C,1,0,0,c[1],0x94,0])                       # follow the object numbered in memory: writes it into the next command (assemble.py)
         if o==0x9B:return bytes([0x4C,1,0,0,c[1],0x4C,1,0,0,c[2],0xE7,0,0])      # the same for a camera target
-        if o==0x85:return bytes([0xE7,c[1],c[2]-1])                             # sets the camera at once while the screen is dark: the ordinary move does it unseen
+        if o==0x85:                                                             # the camera at once, screen dark, its middle on a place (E7 and 9B name the corner): left = x - 8, top = y - 7 (DS handler 02136B40), and the DS's top lies one row lower than ours (its E7 adds 1)
+            assert not c[3]&0x80;return bytes([0xE7,max(0,c[1]-8),max(0,c[2]-8)])
         if o in(0x3A,0x3D,0x3E,0x45,0x46,0x6E,0x74,0x78):
             f=lambda i:flag_address(i)
             if o==0x3A:return bytes([0x56,c[1]])+f(c[2]).to_bytes(2,'little')

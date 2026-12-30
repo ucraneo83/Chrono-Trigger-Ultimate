@@ -2,8 +2,9 @@
 (Our names once kept their notes in work memory the spells use: the fight stopped for good.)  t_lists.py [rom]"""
 import sys,ctypes as C;from pathlib import Path
 R=Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'tests'),str(R/'src'/'dsport')]
-rom=str(R/(sys.argv[1] if len(sys.argv)>1 else 'build/rooms.sfc'));src=(R/'tests'/'t_original.py').read_text(encoding='utf8')
-sys.argv=['t_original.py',rom];exec(src[src.index('from roms import'):src.index('bad=0')])
+rom=str(R/(sys.argv[1] if len(sys.argv)>1 else 'build/rooms.sfc'))
+from onefoe import patched
+from emu import *
 f=R/'work'/'control.sfc';bad=0;e=None
 for party,enemy in (((0,1,2),12),((3,4,5),40),((6,1,0),240),((2,4,6),12),((5,3,1),1)):
     f.write_bytes(patched(rom,enemy))

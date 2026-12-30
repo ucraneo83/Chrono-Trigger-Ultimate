@@ -16,4 +16,22 @@ for v,n in sorted(foes.NEW_ITEMS.items()):
     if r[m]!=w[0x7a00+n]:x.append(f'wearers {w[0x7a00+n]:02X} DS {r[m]:02X}')
     if t<3 and g[0]!=w[0x7c00+n]:x.append(f'power {w[0x7c00+n]} DS {g[0]}')
     bad+=bool(x);print('FAIL' if x else 'PASS',f'{n:02X} {I[n]}',f'price {have} wearers {w[0x7a00+n]:02X} power {w[0x7c00+n]}',x or '',flush=True)
-sys.exit(bad)
+# ---- every byte of the records: first (power, critical rate, effect), second (price, wearers, boost), accessories, food, the table of boosts
+from roms import SNES
+N=(ROOT/'build'/'rooms.sfc').read_bytes();x=[]
+FIRST={0:(0x6087c,5,0xc0262,90,0),1:(0x5fd74,3,0xc047e,33,90),2:(0x5fcfc,3,0xc04e1,25,123)};SEC={0:0x60aab-3,1:0x606ee-2,2:0x60452-2}
+sec=lambda n:(0xc06a4+6*n) if n<0xe8 else 0xc4640+6*(n-0xe8)
+for t,(a,s,o,c,b) in FIRST.items():assert A[a:a+s*c]==SNES[o:o+s*c] and all(A[SEC[t]+8*k+2:SEC[t]+8*k+7]==SNES[sec(b+k)+1:sec(b+k)+6] for k in range(1,c)),t          # the original's own pieces are the DS's: so the tables are the right ones
+place={0x1d:0xc44b0,0x1e:0xc44b3,0x2c:0xc44b6,0x2d:0xc44b9,0x5a:0xc047e}                                             # records of their own (gear18.asm)
+for v,n in sorted(foes.NEW_ITEMS.items()):
+    t,k=v>>12,v&0xfff
+    if t in FIRST:
+        a,s,o,c,b=FIRST[t];d=A[a+s*k:a+s*k+s];g=N[(p:=place.get(n,0xc4670+3*(n-0xe8) if n>=0xe8 else o+s*n)):p+s]
+        if d!=g and n not in(0x2b,0xe9):x.append(f'{I[n]}: first record {g.hex()} DS {d.hex()}')                                  # the effects 3A and 39 (Spellslinger, Regal Gown) are not in the SNES's table: code (gear.asm)
+        if N[sec(n)+1:sec(n)+6]!=A[SEC[t]+8*k+2:SEC[t]+8*k+7]:x.append(f'{I[n]}: second record')
+    elif t==3:
+        d=A[0x60024+4*k:0x60028+4*k];q={0x7b:0xf2,0xbc:0xf3}.get(n,n+2 if n>=0xf2 else n);g=N[0xc052c+4*(n-0x94):][:4] if n==0x94 else N[0xc4518+4*(q-0xee):][:4]
+        if d!=g:x.append(f'{I[n]}: record {g.hex()} DS {d.hex()}')
+    elif t==4 and N[0x24b300+4*(n-0xbc):][:4]!=A[0x5feb0+4*k:][:4]:x.append(f'{I[n]}: what it gives')
+if N[0xc4600:0xc463a]!=A[0x5fb94:0x5fbce]:x.append('the table of stat boosts')
+bad+=len(x);print('FAIL' if x else 'PASS',f'{len(foes.NEW_ITEMS)} new things: every byte of their records',x);sys.exit(bad)

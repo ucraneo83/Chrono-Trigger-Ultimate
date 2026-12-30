@@ -7,10 +7,11 @@ from assemble import *;from restore import restore;from pack import pack;import 
 CODE,TABLES,FOECODE,DATA=0x7A5000,0x7A5300,0x7A6600,0x7A6E00
 AIBANK,FOETABLES,COLOURS=0x7B0000,0x7B3000,0x7DE000
 SETS=0x7CC600                              # tilesets.asm
-QUEST,QUESTTEXT=0x7CCF00,0x7CE360             # quest.asm; its last table starts at QUESTTEXT
-COLOURSETS=0x7CE700                        # the DS's 25 new room colour sets, 210 bytes each
-FREE=[*((b<<16,min((b+1)<<16,0x7A5000)) for b in range(0x72,0x7B)),(DATA,0x7B0000),(0x7B0000,0x7B3000),(0x7B7200,0x7BA600),(0x7BB600,0x7C0000),(0x7C27D2,SETS)]
-TAKEN=[(CODE,DATA),(0x7B3000,0x7B7200),(0x7BA600,0x7BB600),(COLOURS,0x7DF000),(SETS,0x7D0000)]
+QUEST,QUESTTEXT=0x7CCF00,0x7CE360             # quest.asm; its last table starts at QUESTTEXT (arena.asm calls its first routine by address)
+QUESTEND=0x7D0000
+COLOURSETS,ANIMCOLOURS=0x790000,0x793800    # colour sets of the DS's rooms, 210 bytes each: its 25 new ones, its own versions of the original's, and some with rows in another order; the colours that move (2048 bytes)
+FREE=[*((b<<16 if b!=0x79 else 0x794000,min((b+1)<<16,0x7A5000)) for b in range(0x72,0x7B)),(DATA,0x7B0000),(0x7B0000,0x7B3000),(0x7B7200,0x7BA600),(0x7BB600,0x7C0000),(0x7C27D2,SETS)]
+TAKEN=[(CODE,DATA),(0x7B3000,0x7B7200),(0x7BA600,0x7BB600),(COLOURS,0x7DF000),(SETS,0x7D0000),(COLOURSETS,0x794000)]
 def ds_exits(room,_c={}):
     if not _c:
         h=struct.unpack_from('<I',NDS,80)[0]+4*32;f=struct.unpack_from('<I',NDS,72)[0]+8*struct.unpack_from('<I',NDS,h+24)[0]
@@ -24,8 +25,8 @@ def colour_set(n,order=(1,2,3,4,5,6,7)):
     """a DS room colour set as the SNES keeps them: 7 rows of 15 (the DS file has a header, the window's row and each row's first colour too)"""
     z=ds(f'Map/Bg/BgPlt_{n:04d}_ncl.bin');assert z[:4]==b'NCL\0' and z[4]==176
     return b''.join((int.from_bytes(z[i:i+2],'little')&0x7fff).to_bytes(2,'little') for r in order for i in range(8+32*r+2,8+32*r+32,2))
+HOLES={626:((1,11,16,77),)}                       # third layer: x, y, width of the map, piece
 STILL=0x02      # an original set without animated tiles, for the rooms without a base set (592, 603): the engine would take FF for set 3F
-# 596 names a third-layer pack without the mist tiles its map uses; 597 next to it has them in pack 7
 def tall(v):
     """Camera limits (left, top, right, bottom). The SNES shows 14 rows, the DS 12: with a shorter room the lowest camera
     position would lie above the room (a strip of its neighbour) or below zero (the party drawn off the screen). The rows
@@ -58,9 +59,9 @@ def sites(rom):
 HALVES=[[0x7E8000,0x7F0000],[0x7F8000,0x800000]]      # banks $3E and $3F, upper half
 def texts(rom,T):
     """the DS text tables 26-30 and 32; numbers above 255 (only in 27) go to a second table"""
-    lost=collections.Counter();total=0
+    lost=collections.Counter();total=0;T.named=set()
     for t,f in dialog.FILE.items():
-        R=dialog.raw(f)
+        R=dialog.raw(f);T.named|={(t,k) for k,b in enumerate(R) if b and b'\xc6\x81' in b}
         for part in range(0,len(R),256):
             S=[]
             for b in R[part:part+256]:
@@ -82,7 +83,7 @@ def quest_items(rom,w):
         g=next(g for g in gaps if g[1]-g[0]>=11);assert set(rom[g[0]:g[0]+11])=={255};rom[g[0]:g[0]+11]=b'\xff'+foes.encode(n).ljust(10,b'\xef');names+=(g[0]&0xffff).to_bytes(2,'little');g[0]+=11
         z=dialog.pack(re.sub(b'[\x05\x06\x0b\x0c]',b'\xef',dialog.compose(D[first+0x19+k])))+b'\0';ptr+=len(text).to_bytes(2,'little');text+=z
     at=QUESTTEXT+24;(w/'ds_quest_names.bin').write_bytes(names)
-    (w/'ds_quest_descs.bin').write_bytes(b''.join((int.from_bytes(ptr[i:i+2],'little')+(at&0xffff)).to_bytes(2,'little') for i in range(0,24,2))+text);assert at+len(text)<=COLOURSETS
+    (w/'ds_quest_descs.bin').write_bytes(b''.join((int.from_bytes(ptr[i:i+2],'little')+(at&0xffff)).to_bytes(2,'little') for i in range(0,24,2))+text);assert at+len(text)<=QUESTEND
     for i in range(6):                                          # not usable in battle: the records of the Pendant
         a=0xcff30+3*(0xf9+i-0xbc);assert set(rom[a:a+3])=={255};rom[a:a+3]=rom[0xcff30+3*(0xd6-0xbc):][:3];rom[0x24b400+0xf9+i-0xbc]=rom[0x24b400+0xd6-0xbc]
     a=rom.index(bytes.fromhex('a2f4'),0x1cfa70);b=rom.index(bytes.fromhex('e0f9'),a);assert b-a<12;rom[b+1]=0xff          # Organize keeps them
@@ -133,7 +134,7 @@ def main():
         def give_back(a):                                           # the place of an original block that is replaced
             b=story.packed_end(a)-1;rom[a:b]=b'\xff'*(b-a);space.append([a,b]) if a>>16==(b-1)>>16 else None
         p24=lambda a:(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little')      # the original's half of the ROM is read at banks C0-FF
-        wr,sw=worlds.install(rom,store,p24,give_back) if '--no-story' not in sys.argv else ([],(bytes(6),bytes(256)));(w/'ds_swirls.bin').write_bytes(sw[0]);(w/'ds_ovals.bin').write_bytes(sw[1]);(w/'ds_world_rooms.bin').write_bytes(bytes(r-512 for r in wr).ljust(8,b'\0'))
+        wr,sw=worlds.install(rom,store,p24,give_back) if '--no-story' not in sys.argv else ([],(bytes(6),bytes(256)));(w/'ds_swirls.bin').write_bytes(sw[0]);(w/'ds_ovals.bin').write_bytes(sw[1]);(w/'ds_world_rooms.bin').write_bytes(worlds.stand_table(wr))
         names_at=max(space,key=lambda s:min(s[1],(s[0]|0xffff)+1)-s[0])
         s=names_at;at=s[0]+15&~15;z,ND,_,n=names.build(rom,at);assert at+len(z)<=s[1];rom[at:at+len(z)]=z;s[0]=at+len(z);print('names in full',n,len(z),'bytes')
         for z in sorted(plan,key=len,reverse=True):                 # largest first
@@ -153,7 +154,7 @@ def main():
                 if i==667:x=pit.helper(x)
                 b=check(x);assert not b,(e,b[:3]);ev[e]=x
             if e in left:continue
-            rec[i]=(d[0],d[10] if d[10]!=255 else STILL,(7 if i==596 else d[4]),d[6],m,e,tall(d[16:20]),d[5])
+            rec[i]=(d[0],d[10] if d[10]!=255 else STILL,d[4],d[6],m,e,tall(d[16:20]),d[5])
         if '--only' in sys.argv:
             only={x for a in sys.argv[sys.argv.index('--only')+1].split(',') for x in range(int(a.split('-')[0]),int(a.split('-')[-1])+1)};print('rooms ready in all',len(rec));rec={k:v for k,v in rec.items() if k in only}
         if '--arena' in sys.argv:rec=arena(numbers,ev,rec[659])        # test ROM only
@@ -165,12 +166,15 @@ def main():
                 if '--arena' in sys.argv:                            # open floor everywhere
                     h,_,l,c=maps.decode(z);z=maps.encode(h,l,[b'\0\0\0']*len(c))
                 if '--arena' not in sys.argv:                          # the DS's own piece numbers: each room has its own table of pieces
-                    h,_,l,_=maps.decode(z);raw,c=raw_layers(i);l=[bytes(q) for q in raw] if chips.third_table(i) else [*raw[:2],*l[2:]];z=maps.encode(h,l,c)
+                    h,_,l,_=maps.decode(z);raw,c=raw_layers(i);l=[bytes(q) for q in raw] if chips.third_table(i) else [*raw[:2],*l[2:]]
+                    for x,y,w,was in HOLES.get(i,()):                # a hole in the haze, on the DS too: a piece that lies behind the picture among others before it
+                        k=y*w+x;assert l[2][k]==was;l[2]=l[2][:k]+b'\x8d'+l[2][k+1:]          # 141, the same tile before it, as in the place opposite
+                    z=maps.encode(h,l,c)
                 mp[v[4]]=store(z)
         spare=rec.get(628) or rec[min(rec)];R=bytearray();M=bytearray();E=bytearray();X=bytearray();I=bytearray()
         for i in range(512,669):
             s,t,t3,base,m,e,view,pal=rec.get(i,spare);k=i-512
-            if s==83:s=47                                           # the DS's song 83 is 47 without its seven heartbeats at the start; our 83-86 are the DS's four new pieces
+            if s==83:s=87                                           # the DS's song 83 is 47 without the heartbeats at its start (misc.calm); our 83-86 are the DS's four new pieces
             R+=bytes([s,t,t3,base])+(0x100+k).to_bytes(2,'little')+bytes([pal,ds_room(i)[1] if i in rec and '--arena' not in sys.argv else ds_room(628 if '--arena' not in sys.argv else 659)[1]])+(0x400+k).to_bytes(2,'little')+view
             M+=p24(mp[m]);E+=p24(ev[e]);I+=(0xE000+len(X)).to_bytes(2,'little')
             if i in rec:X+=b''.join(snes_exit(q) for q in ds_exits(i) if any(q))
@@ -180,16 +184,16 @@ def main():
         w=dst.parent/'rooms';w.mkdir(parents=True,exist_ok=True)
         for n,b in (('records_',R),('maps',M),('events',E),('exit_index',I),('exits',X)):(w/f'ds_{n}.bin').write_bytes(b)
         dialog.font(rom)
-        ND.update(misc.install(rom,foes.messages(),(FOETABLES+sum(len(F[k]) for k in ('stats','ai_ptr','actors','rewards','pal_ptr')),0x7b7200)))
+        ND.update(misc.install(rom,foes.messages(),(FOETABLES+sum(len(F[k]) for k in ('stats','ai_ptr','actors','rewards','pal_ptr')),0x7b7200),F['ai_ptr']))
         def plain(z):
             if z not in put:put[z]=place.pop(z,None) or fit(len(z));assert put[z];rom[put[z]:put[z]+len(z)]=z
             return put[z]
-        store.raw=plain;misc.gauge(rom,plain);own,note=smidge.install(rom,store,F,numbers);print('smidge sprite',note)
+        store.raw=plain;misc.gauge(rom,plain);assert misc.calm(rom,plain)==87;own,note=smidge.install(rom,store,F,numbers);print('smidge sprite',note)
         own,note=schala.install(rom,store,own,numbers);print('Schala',note)
         if pit.HALL:a,note=stable.install(rom,store);rom[pit.HALL['at']:pit.HALL['at']+3]=p24(a);print('beasts of the hall (tiles before, now)',note)
         for k in ('stats','ai_ptr','actors','rewards','pal_ptr','ai','pal'):(w/f'ds_{k}.bin').write_bytes(own.get(k,F[k]))
         (w/'ds_sites.asm').write_text(sites(rom))
-        for a,b in foes.tech_rows():assert rom[a:a+len(b)]==SNES[a:a+len(b)];rom[a:a+len(b)]=b
+        for a,b in foes.tech_rows()+foes.look_rows():assert rom[a:a+len(b)]==SNES[a:a+len(b)];rom[a:a+len(b)]=b
         rows,cp,n=chests.build(rec);(w/'ds_chest_list.bin').write_bytes(rows)
         (w/'ds_chest_ptr.bin').write_bytes(b''.join(v.to_bytes(2,'little') for i in range(512,669) for v in cp.get(i,(0xf402,0xf402))));print('treasure chests',n)
         CH=b''.join(p24(store(chips.piece_table(q))) for q in ((659 if '--arena' in sys.argv else i if i in rec else 628) for i in range(512,669)))
@@ -203,21 +207,24 @@ def main():
             R[14*(i-512)+7]=own[key]
         if 647 in rec and '--arena' not in sys.argv:R[14*(647-512)+2]=0xd5+len(PK)//3;PK+=p24(store(chips.pattern()[0]))
         assert 0xd5+len(PK)//3<=0xff
-        c=b''.join(colour_set(n) for n in range(0x5b,0x74));extra={}
+        c=bytearray(b''.join(colour_set(n) for n in range(0x5b,0x74)));extra={}
         for i in sorted(rec):                                       # rooms that use a colour row above 7 in the place of a free one
             new=chips.rows(i)[1] if '--arena' not in sys.argv else {}
-            if i==647:                                              # its pattern's three colours at 29-31, the end of the unused row 1
-                assert not new;s=bytearray(colour_set(ds_room(i)[5]));s[24:30]=b''.join(v.to_bytes(2,'little') for v in chips.pattern()[2]);R[14*(i-512)+6]=0x5b+len(c)//210;c+=s
-            if new:
+            if i==647:                                              # its pattern's three colours at 21-23, in the unused row 1
+                assert not new and not chips.pixels(i,1)
+                s=bytearray(colour_set(ds_room(i)[5]));s[8:14]=b''.join(v.to_bytes(2,'little') for v in chips.pattern()[2]);n=ds_room(i)[5];assert [q for q in rec if ds_room(q)[5]==n]==[i];c[210*(n-0x5b):210*(n-0x5a)]=s      # nobody else has its set
+            if new or ds_room(i)[5]<0x5b and '--arena' not in sys.argv:         # the DS has its own version of every set of the original (evening sky of 553, ladder of 654): its rooms get that one
                 key=(ds_room(i)[5],tuple(new.get(q,q) for q in range(1,8)))
                 if key not in extra:extra[key]=0x5b+len(c)//210;c+=colour_set(*key)
                 R[14*(i-512)+6]=extra[key]
-        print('colour sets of their own',{f'{k[0]:02X}':k[1] for k in extra});assert COLOURSETS+len(c)<=0x7d0000 and 0x5b+len(c)//210<=0xff;rom[COLOURSETS:COLOURSETS+len(c)]=c
+        print('colour sets of their own',[(f'{k[0]:02X}',k[1]) for k in extra]);assert COLOURSETS+len(c)<=ANIMCOLOURS-0x100 and 0x5b+len(c)//210<=0xff;rom[COLOURSETS:COLOURSETS+len(c)]=c
+        z=ds('PS_BIN/PaletteAnimeColor.bin');assert len(z)==0x800;rom[ANIMCOLOURS:ANIMCOLOURS+0x800]=z                    # stands for F67380-F67B7F, the same places in the same order
         for n,b in (('records',R),('lists',lists),('packs',PK),('chips',CH)):(w/f'ds_{n}.bin').write_bytes(b)
         assert TABLES+len(R)+len(M)+len(E)+len(I)+len(X)<=FOECODE
         if short:return list(put)                                   # the pieces, for a new try
-        dst.write_bytes(rom);[shutil.copy(Path(__file__).with_name(n),w/n) for n in ('dsrooms.asm','quest.asm','tilesets.asm','names.asm')]
-        p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),f'-Dcode=${CODE:X}',*(f'-D{k}=${v:X}' for k,v in ND.items()),f'-Dtables=${TABLES:X}',f'-Dfoecode=${FOECODE:X}',f'-Dfoeend=${DATA:X}',f'-Dfoetables=${FOETABLES:X}',f'-Dfoetablesend=${0x7B7000:X}',f'-Dai=${AIBANK:X}',f'-Daiwindow=${foes.AI_WINDOW:X}',f'-Dcolours=${COLOURS:X}',f'-Dcoloursets=${COLOURSETS:X}',f'-Dsets=${SETS:X}',f'-Dsetsend=${QUEST:X}',f'-Dquest=${QUEST:X}',f'-Dquesttext=${QUESTTEXT:X}',f'-Dquestend=${COLOURSETS:X}',str(w/'dsrooms.asm'),str(dst)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);print(p.stdout.strip());assert p.returncode==0
+        dst.write_bytes(rom);[shutil.copy(Path(__file__).with_name(n),w/n) for n in ('dsrooms.asm','quest.asm','tilesets.asm','names.asm','gear.asm','old.asm')]
+        p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),f'-Dcode=${CODE:X}',*(f'-D{k}=${v:X}' for k,v in ND.items()),f'-Dtables=${TABLES:X}',f'-Dfoecode=${FOECODE:X}',f'-Dfoeend=${DATA:X}',f'-Dfoetables=${FOETABLES:X}',f'-Dfoetablesend=${0x7B7000:X}',f'-Dai=${AIBANK:X}',f'-Daiwindow=${foes.AI_WINDOW:X}',f'-Dcolours=${COLOURS:X}',f'-Dcoloursets=${COLOURSETS:X}',f'-Danimcolours=${ANIMCOLOURS:X}',f'-Dsets=${SETS:X}',f'-Dsetsend=${QUEST:X}',f'-Dquest=${QUEST:X}',f'-Dquesttext=${QUESTTEXT:X}',f'-Dquestend=${QUESTEND:X}',str(w/'dsrooms.asm'),str(dst)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);print(p.stdout.strip());assert p.returncode==0
+        if '--arena' not in sys.argv:import extras,staff,encyclopages;extras.install(dst);staff.install(dst);encyclopages.install(dst)
         r=bytearray(dst.read_bytes());assert len(r)==0x800000
         for j in (0xffdc,0x40ffdc):r[j:j+4]=b'\xff\xff\0\0'
         c=sum(r)&0xffff

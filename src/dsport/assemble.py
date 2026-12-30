@@ -8,8 +8,9 @@ def assemble(ev,table,extra=None,known=None):
     """extra(cmd) may supply bytes for a command the plain table does not know; it returns None to refuse.
     known: {position: SNES bytes} for commands whose original is known. Returns (script, list of commands that could not be converted)."""
     n,ptr,code,at=parse(ev,ds_len);out={};miss=[];jump={}
+    order=sorted(at);nth={p:i for i,p in enumerate(order)}
     for p,l in at.items():
-        c=code[p:p+l]
+        c=code[p:p+l];table.ahead=[code[q:q+at[q]] for q in order[nth[p]+1:nth[p]+6]]
         try:x=known[p] if known and p in known else table(c)
         except Need as e:
             x=extra(c) if extra else None

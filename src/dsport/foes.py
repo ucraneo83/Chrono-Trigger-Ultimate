@@ -54,7 +54,7 @@ def item(v):
     """DS item (type in the top nibble) -> SNES number; None when it has no slot"""
     if v in NEW_ITEMS:return NEW_ITEMS[v]
     b=BASE.get(v>>12);return b[0]+(v&0xfff) if b and (v&0xfff)<=b[1] else None
-# ---- techs: the ten new ones take numbers no enemy script uses. Data is the DS's, the animation is a stand-in.
+# ---- techs: the ten new ones take numbers no enemy script uses. Data and look are the DS's.
 _ov={}
 def ov0():
     if not _ov:
@@ -64,15 +64,29 @@ def ov0():
         _ov[0]=_blz(z[:fl&0xffffff] if fl&0xffffff else z)
     return _ov[0]
 TECH={256+k:195+k for k in range(10)}
-TECH_ANIM=0xd4f26                      # 256 rows of 6 bytes: how each enemy tech looks ($CD45A6 is another table, not for enemies)
-# by element: light Heavenly Gate and Shining Sphere, water Water Surge, fire Gaia Magnade
-STAND_IN={256:66,257:7,258:144,259:144,260:7,261:85,262:7,263:62,264:62,265:144}
 def tech_rows():
-    """[(SNES address, bytes)] for property, control and animation header of each new tech"""
+    """[(SNES address, bytes)] for property and control of each new tech"""
     out=[];o=ov0()
     for d,s in TECH.items():
         c=o[106161+20*d:106181+20*d];out.append((0xc7ac9+12*s,o[102968+12*d:102980+12*d]))
-        out.append((0xc6fca+11*s,bytes([0,c[1],c[2],0,s,255,255,c[11],0,0,255])));out.append((TECH_ANIM+6*s,SNES[TECH_ANIM+6*STAND_IN[d]:TECH_ANIM+6*STAND_IN[d]+6]))
+        out.append((0xc6fca+11*s,bytes([0,c[1],c[2],0,s,255,255,c[11],0,0,255])))
+    return out
+TECH_LOOK=0xd5526                      # 256 rows of 7 bytes, how an enemy's tech looks: block of commands (CD61F0), two packs, arrangement, two colour sets, the heroes' tech it calls
+PICTURES={0x39:(0xe8,0xec,0x21),0x3a:(0xf1,0,0x22),0x3b:(0xd6,0,0x27),0x3e:(0xfc,0,8),0x40:(0x0a,0x0e,0x0e),0x44:(0xfc,0,0x25),0x45:(0xe1,2,0x1f),0x48:(0xf1,0,0x0a),0x4a:(0xeb,0,0x0b),0x97:(0xfc,0,0)}      # the DS's picture file -> the same in the SNES game (docs/TECHS.md)
+BLOCKS={0xca:0xf9c0,0xc4:0,0xc3:0,0xc2:0,0xc9:0,0xc8:0x5d06,0xc7:0,0xc6:0,0xc5:0x6432}      # where the new blocks go in bank CD: free there; 0 = behind the one before
+def look_rows():
+    """[(SNES address, bytes)]: the ten new techs look as on the DS. Pictures and colours are in the SNES game already; nine blocks of commands are new"""
+    from chips import overlay
+    w=lambda v:(v&0xffff).to_bytes(2,'little');u=lambda z,p:z[p]|z[p+1]<<8;o=ov0();O=0x20fd800;z=ds('PS_BIN/BattleAnimeDate/MonSeqDat.bin');out=[];at=0;tab=lambda t,k:u(o,t-O+2*k)
+    ends=sorted({tab(t,k) for t in (0x2116224,0x2116424) for k in range(256)}|{len(z)})
+    for b,p in BLOCKS.items():
+        at=p or at;a=tab(0x2116224,b);e=min(v for v in ends if v>a);c=bytearray(z[a:e]);h=u(c,4)-a;assert 4<h<80,(hex(b),h)
+        for k in range(4,h,2):assert a<=u(c,k)<e;c[k:k+2]=w(u(c,k)-a+at)
+        out+=[(0xd0000+at,bytes(c)),(0xd61f0+2*b,w(at))];at+=len(c);assert at<=0x10000
+    r=overlay(3);r=[r[0x2191988-0x21216e0+5*d:0x2191988-0x21216e0+5*d+5] for d in TECH]
+    for (d,s),(b,f,c1,c2,x) in zip(TECH.items(),r):out.append((TECH_LOOK+7*s,bytes([b,*PICTURES[f],c1,c2,x])))
+    for t,s,k in ((0x2116024,0xd6a2c,2),(0x2116624,0xd666e,3)):
+        for c in sorted({q[k] for q in r}-{0}):out.append((s+2*c,w(tab(t,c))))
     return out
 # ---- messages
 SNES_MESSAGES=227

@@ -57,4 +57,4 @@ for k,(f,a) in enumerate(D):
         for t in sorted(ds):
             if wrong(t,d):kinds.setdefault(wrong(t,d),[]).append(t)
         bad.append((f,a,c,len(ds)));print('differs',(f,a),c,'of',len(ds),'pictures, shift',d,{k_:(len(v),v[0],ds[v[0]],got.get(v[0]+d)) for k_,v in kinds.items()},flush=True)
-print('PASS' if not bad else 'FAIL','actions',hi-lo,'pictures',n,'faults',far,'actions that differ',len(bad));sys.exit(bool(bad))
+print('PASS' if not bad else 'FAIL','actions',hi-lo,'pictures',n,'of them something more than one dot apart (two in a move are allowed)',far,'actions that differ',len(bad));sys.exit(bool(bad))

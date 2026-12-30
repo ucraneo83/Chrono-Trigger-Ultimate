@@ -29,7 +29,7 @@ def draw(a,f):
                     if t[y][x]:o[xy[2*b]+x+8*(j&1),xy[2*b+1]+y+8*(j>>1)]=t[y][x]
     return o
 def level(d):h=max((y for x,y in d),default=0);return {(x,y-h):v for (x,y),v in d.items()}       # some stand higher: only the picture counts here
-KNOWN={330:'the DS drew the little crystal anew; ours is the stone of the original'}
+KNOWN={}
 used={}
 for r in range(532,669):
     try:n,ptr,c,at=events.parse(ds_event(int.from_bytes(ds_room(r)[12:14],'little')),events.ds_len)

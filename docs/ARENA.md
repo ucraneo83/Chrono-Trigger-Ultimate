@@ -5,7 +5,7 @@ Reference: `tests/nds.py` runs the DS game itself (DeSmuME core in `toolchain/de
 `work/ndsarena3.py <from> <to> RIGHT:24 'A*18' w60 k` plays on from a state and draws a contact sheet.
 
 Room 667 with the DS's script holds everything said and walked; its special screens are commands C8 04 / 06 / 08 / 0A and FD 00 / 01.
-Overlay 13 (loaded at 0x21216E0) is the Arena's own code: status, training, battle, wireless (wireless is left out by the user's decision).
+Overlay 13 (loaded at 0x21216E0) is the Arena's own code: status, training, battle, wireless (wireless is left out on purpose).
 
 | Table (overlay 13) | Content |
 |---|---|
@@ -64,7 +64,7 @@ States in work/nds: arena_k battle begins, arena_l in the battle, arena_win priz
 
 ## The Arena on the SNES (state 2026-12-27, 13:00)
 
-Layout rule (user, 2026-12-27): the DS's two-screen touch interface stays out; every screen is one SNES screen with the game's own windows, hand and pad.
+Layout rule (2026-12-27): the DS's two-screen touch interface stays out; every screen is one SNES screen with the game's own windows, hand and pad.
 Code: `src/dsport/arena.asm` (engine, script command FD, file screen), `arena2.asm` (stable, training, release, merchant), `arena3.asm` (fight, prize), `arenafx.py` / `arena.py` (pictures, timelines, tables, texts).
 
 More rules measured on the DS (recordings `tests/ds_moves.py`, `work/ndsanim.py`, `work/item_ds.py`, `work/glow_ds.py`):

@@ -10,7 +10,7 @@ e=Emu(R/(sys.argv[1] if len(sys.argv)>1 else 'build/rooms.sfc'),R/'work'/'seed08
 for n,row,first,own in ((0,6,8,range(8,16)),(2,6,8,range(8,16)),(6,6,8,range(8,16)),(1,6,9,range(1,8)),(3,3,9,range(1,8))):
     e.load(b);w[0x101fb]=0xff;e.warp(0x1f0+n,40,40,260);got=[word(0x18d00+32*row+2*(first+i)) for i in range(len(own))]
     check(got==[C[i]&0x7fff for i in own],f'map {n}: the eight colours in sprite row {row}')
-e.load(b);w[0x10182]=0x84;e.run(40);e.run(4,'A');seen=collections.defaultdict(list)
+e.load(b);w[0x10182]=0x84;e.run(40);e.run(4,'A');check(e.skip_roll(),'the staff roll comes before them, START ends it');seen=collections.defaultdict(list)
 for i in range(1400):
     e.run(1);r=e.room()
     if r not in(0x1f0,0x1f2,0x1f6):continue

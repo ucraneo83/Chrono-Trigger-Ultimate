@@ -15,7 +15,7 @@ e.field();w[0x10000]=0xd0
 w[0x100a6]|=7                                              # the three outer pairs are open
 w[0x1010f]=0x1f
 for a in (0x10100,):w[a]&=0xfe
-b=e.save();done=0
+b=e.save();done=long=0
 for x,y,want,text in C:
     for yes in (1,0):
         e.load(b);e.warp(0x1d0,x,y+(1 if yes else 1),240)
@@ -24,11 +24,17 @@ for x,y,want,text in C:
             e.tap('A',wait=20)
         go(16*x+8,16*y+9,tol=3);e.run(24)
         if yes:e.keep()
-        q=0
-        for t in range(5):
-            e.run(6,'A');e.run(60)
-            if w[0x129] or w[0x12d]:q=1;break
-        e.run(80)
+        # the script looks at the button every few frames (5 or 6 on average, 12 at the most, in build 6 as in build 7): A is held until it has seen it
+        way=0
+        while w[0x11f]&1 and way<40:e.run(1,'A');way+=1
+        long=max(long,way);check(way<=14,f'column ({x},{y}): A is seen after {way} frames')
+        for t in range(60):
+            e.run(1)
+            if not w[0x126]:break                                          # "Hey!" closes
+        for t in range(120):
+            e.run(1)
+            if w[0x126]:break                                              # the question
+        check(w[0x126],f'column ({x},{y}): the question stands');e.run(100)
         if yes:e.keep()
         else:e.tap('DOWN',wait=20)
         e.run(6,'A')
@@ -38,4 +44,4 @@ for x,y,want,text in C:
         r=room()
         if yes:e.run(150);e.keep()
         ok=(r==want) if yes else (r==0x1d0 and w[0x11f]==1);done+=ok and yes;check(ok,f'column ({x},{y}) {"Yes" if yes else "No"}: room {r:x}, wanted {want if yes else 0x1d0:x}')
-e.contact('t_columns',12);print('PASS' if not bad else 'FAIL',done,'of',len(C),'columns lead where the DS says',len(bad));sys.exit(bool(bad))
+e.contact('t_columns',12);print('PASS' if not bad else 'FAIL',done,'of',len(C),'columns lead where the DS says, longest wait for the button',long,'frames, faults',len(bad));sys.exit(bool(bad))
