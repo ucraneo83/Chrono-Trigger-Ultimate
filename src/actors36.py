@@ -11,8 +11,7 @@ def schala(x,y,act):
  return villager(x,y,act,9)
 def sequence(z,body):
  z[0][0]=z[0][0][:-1]+hx('e3 00')+body
-import json
-lines=json.loads(Path('scene23.json').read_text())
+from silent import lines
 def speech(*ids):
  result=b''
  for i in ids:

@@ -184,7 +184,7 @@ Pose21:
  lda #$73
  rts
 League21:
- incbin "league21.bin":0..220
+ fillbyte 0 : fill 220      ; the rivals of v0.36's Arena: nothing calls it any more (src/dsport/arena.asm)
 assert pc() <= $E4DE00
 
 ; Pack two 64x64 OBJ sheets plus the window text for each challenger.

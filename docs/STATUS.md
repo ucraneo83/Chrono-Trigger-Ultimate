@@ -1,5 +1,13 @@
-# Status (2026-12-30)
+# Status (2026-12-31)
 
+**Build 8 (2026-12-31): ROM CRC32 36E4F7FF.** Everything main and optional has been played on this ROM by script.
+
+What was tested on this very ROM (2026-12-30): the full test on another machine (68 tests; 66 passed, among them the whole story in one go, 152 steps from New Game to Crono's return, all films and the 230 scenes with a fight). The other two failed at one place each, both through the test script, and passed on the PC after its repair: one step of the 61 of the side quests, and one of the 17 ways to the endings, where the party had lost against Lavos (PLAY.md, 00131). A build from a fresh copy of the repository gives this ROM byte for byte. On Mesen: not run on this ROM yet (build 7 and its candidates: see below). Compared with build 7: the scripts of all 645 rooms, the battle code, the enemies and the effects are the same; what is new:
+- It is built from the two games alone. Until build 7, 35 files taken from them by earlier tools were needed. Now `src/dsport/inputs.py` and `src/notes09.py` read the tables and the DS's four songs (byte for byte as before), `galleries.py` makes the 1,566 pages of the Extras (1,475 byte for byte as before, 45 with a few dots of another shade, 46 drawn anew), `wording.json` holds only our changes to the DS's lines, and stand-ins (`src/silent.py`) take the place of the texts of v0.36's rooms that nobody can enter. Its old Arena is gone from the ROM.
+- Extras: the picture of the Dream Devourer was v0.36's own (a red Lavos with a blue figure) in all builds before; it is the DS's now. So are those of 18 other large enemies, which had come from screenshots.
+- Extras: closed entries are shown as ???, as on the DS: one page for a stretch of them in the gallery, endings, enemies, things and techs; in the lists of films and songs their names are hidden (`tests/t_closed.py`).
+
+## Build 7
 **Build 7 (2026-12-30): ROM CRC32 042D0C4F.** Everything main and optional has been played on this ROM by script, and both audits are closed.
 
 What was tested on this very ROM (2026-12-30): the full test on another machine (67 tests; 65 passed, among them all films, the 230 scenes with a fight and all 17 ways to the endings). The other two, the story and the side quests, got stuck at six of their 213 steps. All six were faults of the script (PLAY.md, 00128); they were repaired and played on the PC, with the six steps that follow them. So every one of the 152 steps of the story and the 61 of the side quests has passed on this ROM, though not in one run. On Mesen: marks and per cents on this ROM; a battle, saving, the six enemies, the equipment and the 132 new rooms on candidates of the same day, which differ only in the Extras and in the title. Two audits by a session that did not build it: the first found no fault in the ROM, the second one, repaired (PLAY.md, 00127).
@@ -58,6 +66,5 @@ convert/assemble/events (scripts), dialog/text/snestext/story (texts), chips/res
 Tests (all of them: `tests/run_all.py`): t_all (rooms load), t_truth (pictures against the DS), t_pieces (every map cell), t_foes (fights in the rooms, gold), t_arena, t_original (original enemies), t_items, t_names, t_misc, t_places, t_chests, t_shops, t_gear, t_ngplus, t_worlds, t_exit, t_battle, t_save, t_text, t_extras (compare rom 3 16 / 11 16), t_zpack.
 
 ## Open
-- A fresh copy of the repository cannot be built: 35 inputs in `src/` were taken from the games by earlier tools that form one chain with screenshots and older versions of the ROM. Only the small DS tables (ds3 to ds18, shades, dream) are plain cuts from the DS program. Way out: find out which inputs still reach the ROM (the Arena files league21 and forms22 were replaced, the Extras pages redrawn), drop the others and write short extractors for the rest. The film tool is not here either.
+- The film tool is not in the repository.
 - The original's own arithmetic: when damage times (256 - defence) is an exact multiple of 65,536, the SNES takes it for 0 and deals 1 (about one hit in 60,000). The DS calculates right. Left as it is.
-- Extras: closed entries are passed over; the DS shows them as ???.

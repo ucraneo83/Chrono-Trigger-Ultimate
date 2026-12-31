@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import zpack
 DICT,DICTLEN=0x420000,0x900;ROWS=28
+TABLEEND=0x413000                                    # the pages' pointers lie at 410000-412FFF: FF there is no free space (whoever looks for free space begins here)
 f=lambda a:a-0xc00000 if a>=0xc00000 else a
 def bits(v):
     """gamma code of v as a list of bits: 0 and a bit of v for each place below the first, then 1"""

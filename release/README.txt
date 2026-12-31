@@ -60,6 +60,17 @@ PATCH
   CRC32 2D206BF7. The result has the CRC32 of the newest build below.
 
 BUILDS (newest first; CRC32 of the ROM)
+   8  36E4F7FF  2026-12-31  Extras: the large picture of the Dream Devourer
+                            was not the DS version's (a red shell with a blue
+                            figure); now it shows him as in the fight. 18
+                            other large enemies have clearer pictures.
+                            Extras: what is still closed is shown as ??? now,
+                            as in the DS version; until build 7 it was passed
+                            over, and the lists of films and songs told the
+                            names of closed ones.
+                            Inside, nearly everything lies at another place
+                            of the ROM, since it is built from the two games
+                            alone now. Saves of older builds go on working.
    7  042D0C4F  2026-12-30  IMPORTANT, wrong in all builds before:
                             - The Black Omen could not be entered; its door
                               led into the Dimensional Vortex. Now it can be

@@ -171,9 +171,9 @@ def fallen(s):
     """behind the Queen of the Black Omen"""
     before(s,'omen')
 WAYS={'b':('revive',bucket),'f':('revive',flight),'o':('immortal',fallen)}
-def play(s,n,start):
+def play(s,n,start,later=0):
     """from the state after step `start` to the title; the ending's number as the game counts it"""
-    s.e.load(kept(start).read_bytes());s.e.run(2);s.name=f'end{n}';s.sheets=0;s.trace=[];s.until=s.e.frame+400000;w=s.w;s.strong=True;s.calm=False
+    s.e.load(kept(start).read_bytes());s.e.run(2+later);s.name=f'end{n}';s.sheets=0;s.trace=[];s.until=s.e.frame+400000;w=s.w;s.strong=True;s.calm=False
     print(f'ending {n} from {start}, story {s.story():02X}',flush=True)
     s.honest=False
     if n.endswith('e'):w[0x1006d]|=0x80                                            # as after the flight into the shell
@@ -227,7 +227,11 @@ def main2(a):
     for n in a or sorted(q,key=lambda n:(number(n),n)):
         if n not in q:print('no state for ending',n,flush=True);bad.append((n,'no state'));continue
         try:
-            g,faults=play(s,n,q[n])
+            for k in range(3):                                                      # the three ways to Lavos are fought as they are, and that can be lost: another try with a little other timing, said openly; three losses are a fault
+                try:g,faults=play(s,n,q[n],41*k);break
+                except Stuck as x:
+                    if k==2 or n[-1] not in WAYS or 'lost against Lavos' not in str(x):raise
+                    print(f'  LOST against Lavos in ending {n}, try {k+1} of 3',s.state(),flush=True)
             if g!=number(n) or faults:bad.append((n,g,*faults))
         except Stuck as x:s.photo();s.flush();(KEEP/f'end{n}_stuck.state').write_bytes(bytes(s.e.save()));print('STUCK',n,x,s.state(),*s.trace[-5:],sep='\n  ');bad.append((n,'stuck'))
     print('PASS' if not bad else 'FAIL',bad);return len(bad)

@@ -109,7 +109,7 @@ def main():
     src,dst=Path(sys.argv[1]),Path(sys.argv[2]);swap=[int(x,16) for x in sys.argv[sys.argv.index('--swap-shared')+1].split(',')] if '--swap-shared' in sys.argv else []
     rom=bytearray(src.read_bytes());assert len(rom)==0x800000
     for a,b in TAKEN+FREE:assert set(rom[a:b])=={255},hex(a)
-    if '--no-pit' not in sys.argv:FREE=pit.install(rom,dst,[(0x720000,0x72e000)])+[(a if a!=0x720000 else 0x72e000,b) for a,b in FREE]        # (the switch is for finding faults)
+    if '--no-pit' not in sys.argv:FREE=pit.install(rom,dst,[(0x720000,0x72e000)],TAKEN+FREE)+[(a if a!=0x720000 else 0x72e000,b) for a,b in FREE]        # (the switch is for finding faults)
     T=learned();F,numbers,lost=foes.build(COLOURS&0xffff);T.enemy=lambda n:numbers.get(n) if n not in lost else None;T.item_rule=foes.item
     if lost:print('enemies left out',lost)
     left=story.install(rom,T,FREE) if '--no-story' not in sys.argv else None

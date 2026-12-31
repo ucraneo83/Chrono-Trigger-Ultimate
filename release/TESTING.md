@@ -1,12 +1,12 @@
 # Chrono Trigger - Ultimate: testing
 
-ROM `Chrono Trigger - Ultimate.sfc`, build 7, CRC32 **042D0C4F** (2026-12-30).
+ROM `Chrono Trigger - Ultimate.sfc`, build 8, CRC32 **36E4F7FF** (2026-12-31).
 
 In builds 1 to 6 the Black Omen could not be entered, the Lost Sanctum could not be passed (its first ladder led nowhere), Lucca's mother could not be saved, and endings 1 (Beyond Time) and 3 (The Dream Project) stopped for good at "The End". Builds 1 to 4 could not be finished at all: they stopped in the cathedral of 600 A.D. (the organ) and in 2300 A.D. (the big computer). If you still have one of them, please play on with this one. Your save keeps working.
 
 ## Checked by script (Snes9x core)
-Everything passed on this build or on one of the candidates of the same day (2026-12-30), which differ only in the Extras and in the title (its ribbon is gone).
-- The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps, all passed on this very build; at three of them the script itself had to be repaired, and it went on from a saved place; most of the pictures were also looked at by eye): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
+The full test (68 tests) ran on this very build on another machine: 66 passed; the two others failed at one place each through a fault of the test script and passed after its repair. The comparisons with the DS version's own program (rules of equipment and battle) were made on earlier builds; these rules have not been changed since.
+- The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps; most of the pictures were also looked at by eye): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
 - Commands that copy pieces of a map: every one takes the right piece (seven rooms were wrong until build 5).
 - All 7,371 dialogue texts compared one by one with the DS version's: names, words, width of the lines, centred lines, signs like *sigh*.
 - All 79 scenes that lead to a world map, beside the original game.
@@ -27,7 +27,7 @@ Everything passed on this build or on one of the candidates of the same day (202
 - All 645 scripts of the DS version read command by command, and compared with the original's where it has them; the two levers in the prison of the Tyrano Lair.
 - The pictures of all 129 enemies of the new rooms against the DS's, dot for dot.
 - Every exit and every treasure chest of the new rooms can be reached on foot, or through a door that a scene opens.
-- The Extras: which entries open and when, and that closed ones are passed over. The Treasure Atlas with all 493 treasures of the DS version at their places and in the DS's order of eras and places, and the sums of money as the chests pay them; every line of the pages of 246 enemies, 259 items, 116 techs, 69 songs, 13 endings and 30 pictures against the DS version's texts and records; the number in the bag; the per cents of Personal Data, rounded as in the DS version's lists.
+- The Extras: which entries open and when, and that a stretch of closed ones is one page with ???, in both directions. The Treasure Atlas with all 493 treasures of the DS version at their places and in the DS's order of eras and places, and the sums of money as the chests pay them; every line of the pages of 246 enemies, 259 items, 116 techs, 69 songs, 13 endings and 30 pictures against the DS version's texts and records; the number in the bag; the per cents of Personal Data, rounded as in the DS version's lists.
 - The title screen: 2,200 pictures, each the same as in the original game.
 - The pieces and colours of the maps of all new rooms against the DS's, one by one.
 
@@ -51,5 +51,4 @@ For each problem: the place (map or screen), what you did and what you saw. A sc
 
 ## Known gaps
 - Extras: "Usable by" names all who can use a thing, also heroes who have not joined yet; the DS version shows only those who have.
-- Extras: entries that are not open are passed over when you leaf; the DS version shows them as ???.
 - 137 one-line texts (descriptions of items and techs, messages of enemy techs) are shorter than the DS version's: the SNES window holds one line.

@@ -1611,7 +1611,8 @@ def waves(s,done,spots,rounds=3):
 def reptites(s):
     """the monsters in the elders' wood (room 587): six groups, each at its place (its script, objects 8 and 13)"""
     s.until+=100000;s.to(587);s.settle(20000);s.photo()
-    ok=waves(s,lambda:s.w[0x10117],{0:[(50,40),(50,38)],2:[(25,27),(26,24)],3:[(29,48),(30,50)],4:[(12,56)],5:[(12,18),(14,20)],1:[(51,9),(51,7)]});s.settle(20000);s.photo();print('  ',ok,s.state(),marks(s).hex(' '),flush=True)
+    ok=waves(s,lambda:s.w[0x10117],{0:[(50,40),(50,38)],2:[(25,27),(26,24)],3:[(29,48),(30,50),22],4:[(12,56)],1:[(51,9),(51,7)],5:[(12,18),(14,20)]});s.settle(20000);s.photo();print('  ',ok,s.state(),marks(s).hex(' '),flush=True)      # 3 walks up and down (object 22) and attacks when touched; 5, their leader, comes when the others are beaten
+    if not ok:s.stop(f'not all groups in the wood are beaten: {s.w[0x10117]:02X}')
 def carries(s,n):
     """quest things carried and errands done, by flag number: 0x1b02 = 7F01B0 bit 2"""
     return s.w[0x10000+(n>>4)]>>(n&15)&1

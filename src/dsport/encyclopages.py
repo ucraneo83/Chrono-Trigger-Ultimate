@@ -5,12 +5,12 @@ sys.path.insert(0,str(Path(__file__).parent))
 from roms import *;import encyclo,atlas,pages,zpack
 from chips import overlay
 from extras import LISTS,OV9
-from pages import Page,f,DICT,DICTLEN
+from pages import Page,f,DICT,DICTLEN,TABLEEND
 from encyclo import msg,one,plain,LABEL,PLAIN,NAME
 TABLE=lambda n:0x410000+6*(n-0x1100);CACHE=ROOT/'work'/'pagecache'
 MENU=[one(msg('extra',i)) for i in(9,10,11,12,13,14,15,16,1)]              # Theater ... Treasure Atlas, Personal Data
 FILM={a:one(msg('ex_illust',i)) for a,i in(('Reflections',30),('Wedding Ceremony',31),('Fall of Guardia',32),('Robo',33),('Ayla',34),('The Masamune',35),('Magus',36),('Dactyl Riders',37),('The Epoch',38),('Crono',39))}
-PERSONAL,ERAS,HOME9=0x134c,0x1349,0x18b4                                      # page numbers the old pages leave free: behind the items (the window's frame goes by the number), and behind the Arena's pages
+PERSONAL,ERAS,GAPS,HOME9=0x134c,0x1349,0x1342,0x18b4                                      # page numbers the old pages leave free: behind the items (the window's frame goes by the number), and behind the Arena's pages
 FONT=0x416800
 PERCENT='''........
 ##...#+.
@@ -79,6 +79,9 @@ def personal(rom):
     for i,y in ((3,8),(4,11),(5,14),(6,17)):p.put(3,y,one(msg('extra',i)),encyclo.GREY)
     for y in(8,11,14):p.put(28,y,'%')
     p.put(12,26,'B Back',12);return p
+def closed(rom,name):
+    """what stands for entries that are not open yet (extras.asm, GapPage)"""
+    p=Page(rom,0x1236);p.clear(1,1);p.clear(3,24);p.head=bytes(6);p.put(1,1,name,LABEL);p.put(14,13,'???',NAME);return p
 def rooms(rom):
     """the 518 room pictures in the DS's order: seq (place, which of its rooms, picture), of: picture -> page before, era and first (of a place) per new page for the code. rom: before install"""
     G,own=atlas.order();page={}
@@ -141,6 +144,7 @@ def build(rom):
         p.low[32*26:32*27]=new[0x13c1][0].low[32*26:32*27];p.high[32*26:32*27]=new[0x13c1][0].high[32*26:32*27];new[ERAS+j]=(p,None)
     M,ink,hand=menu(rom)
     for i,(p,img) in enumerate(M):new[0x1805+i if i<8 else HOME9]=(p,img)
+    for k,m in enumerate((1,6,4,5,3)):new[GAPS+k]=(closed(rom,MENU[m]),None)      # gallery, endings, enemies, things, techs
     new[PERSONAL]=(personal(rom),None);return new,T,over
 def install(path):
     rom=bytearray(path.read_bytes());a=FONT+32*ord('%');rom[a:a+32]=atlas.untile([[{'#':3,'+':2,'.':0}[c] for c in r] for r in PERCENT],1,1)
@@ -170,7 +174,7 @@ def install(path):
         else:run.append([a,b])
     freed=sum(b-a for a,b in run);wide=0
     for a,b in run:rom[a:b]=b'\xff'*(b-a)
-    for m in re.finditer(rb'\xff{4096,}',bytes(rom)):
+    for m in (*re.compile(rb'\xff{4096,}').finditer(bytes(rom),0,0x410000),*re.compile(rb'\xff{4096,}').finditer(bytes(rom),TABLEEND)):
         a,b=m.start()+16,min(m.end(),0x7e0000)
         while a<b:e=min(b,(a|0xffff)+1);run.append([a,e]);wide+=e-a;a=e
     run=[r for r in sorted(run) if r[1]-r[0]>=24]

@@ -18,6 +18,6 @@ Decided 2026-12-29: nothing main or optional is left out, build 7 goes out only 
 | Fair | 1000, 26,14 | silver points won: Gato, the race, the drinking contest | yes, 2026-12-29 (`tests/story.py fair bekkler`): the bell 1 (a game of timing: A when he stands farthest away), the race 20, the drinking contest 5, Gato 15 each time; 86 points won, 80 of them for Bekkler's double, which is won too |
 | Magic doors and black boxes | the pendant opens them | sealed doors of Zeal's time, boxes in 600 and 1000 A.D. | yes, 2026-12-29 (`tests/story.py boxes domes`): six things left in their boxes in 600 A.D., the better ones taken in 1000 A.D. (Blue, White and Black Plate, Moonbeam Armor, Suzaku, Valkyrie Bow), then the first ones too; the four boxes without a question; the doors of three domes with nine chests. The glade in Guardia Forest is reached by the Gate of Bangor Dome and the End of Time (a trunk shuts the forest's way, as in the original); in Arris Dome a console (L and R held, A) moves the floor before the door |
 
-All of them passed again on the ROM of build 7 (042D0C4F, 2026-12-30; PLAY.md, 00128).
+All of them passed again on the ROMs of build 7 (042D0C4F; PLAY.md, 00128) and build 8 (36E4F7FF, 2026-12-30; PLAY.md, 00131).
 
 Open before playing: which quests need whom in the party (Robo, Frog, Lucca, Marle), and what the driver must learn (belts of the Geno Dome, the desert's whirl of sand).

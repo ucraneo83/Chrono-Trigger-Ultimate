@@ -1,6 +1,5 @@
 from vortex32 import *
-import json
-scenes=json.loads(Path('dialog26.json').read_text())
+from silent import scenes
 # Dedicated text banks for the four encounters.
 blocks={12:(0x367c00,0x368000),17:(0x16fa00,0x170000),18:(0x366f00,0x367370),24:(0x3dbb80,0x3dc000)}
 def scene(k):

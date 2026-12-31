@@ -3,8 +3,8 @@ install(path) puts it into the finished ROM. The names come from the player's ow
 import sys,struct,re,subprocess
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from roms import *;import text
-from chips import overlay
+from roms import *;import text,inputs
+from chips import overlay;from pages import TABLEEND
 OV6=0x21216e0;SPEED=0xbe;DARK=4;SONG=86                    # 95/128 dot a picture: about as long as on the DS (200 seconds); our 86 is the DS's 92
 EXTRA={0:6,1:9,2:5,3:2,4:2,5:0,6:0}                          # empty lines after an entry, by its kind (on the DS 60, 80, 50, 30, 30, 10, 280 dots to the next)
 SIGNS={'{3b}':'\1','{19}':'\2','{7c}':'\3','{c2}{81}':'\4'}  # letters with accents, drawn below
@@ -36,7 +36,7 @@ def lines():
     rest();return bytes(o)+b'\xff',n
 def letters():
     """the small letters of the menus, two bits a dot, 128 signs; four more with accents"""
-    f=(ROOT/'src'/'font11.bin').read_bytes();G=[bytearray(f[32*k:32*k+16]) for k in range(128)];G[0]=bytearray(16);row=lambda g,y,s:g.__setitem__(slice(2*y,2*y+2),bytes([sum((c in '13')<<7-i for i,c in enumerate(s)),sum((c in '23')<<7-i for i,c in enumerate(s))]))
+    f=inputs.font11();G=[bytearray(f[32*k:32*k+16]) for k in range(128)];G[0]=bytearray(16);row=lambda g,y,s:g.__setitem__(slice(2*y,2*y+2),bytes([sum((c in '13')<<7-i for i,c in enumerate(s)),sum((c in '23')<<7-i for i,c in enumerate(s))]))
     for c in b'ij':row(G[c],2,'........');row(G[c],3,'..3331..')                      # a dot that stands clear of a longer stem
     row(G[ord('i')],7,'...112..')
     for n,base,up,down in ((1,'e','..33....','...33...'),(2,'e','....33..','...33...'),(3,'i','....33..','...33...'),(4,'u','....33..','...33...')):
@@ -48,7 +48,7 @@ def install(path):
     b=lambda L:'\n'.join(' db '+','.join(f'${v:02X}' for v in L[a:a+32]) for a in range(0,len(L),32));c=(0,0x0842,0x4631,0x7fff,0,0x0842,0x1a35,0x2b7f)
     t=['; made by staff.py','Pictures:',' dw '+','.join(f'${0x1114+p:04X}' for p in pics)+',$0000','Colours:',' dw '+','.join(f'${v:04X}' for v in c),'Letters:',b(letters()),'Lines:',b(z)]
     S=Path(__file__).parent;(S/'staff_tables.asm').write_text('\n'.join(t)+'\n',newline='\n');size=len(z)+0x800+0x400
-    m=next(m for m in re.finditer(rb'\xff{%d,}'%(size+32),bytes(r)) if m.start()>=0x400000 and (m.start()+16)>>16==(m.start()+16+size)>>16);at=m.start()+16;far=lambda p:p|0xc00000 if p<0x400000 else p
+    m=next(m for m in re.compile(rb'\xff{%d,}'%(size+32)).finditer(bytes(r),TABLEEND) if (m.start()+16)>>16==(m.start()+16+size)>>16);at=m.start()+16;far=lambda p:p|0xc00000 if p<0x400000 else p
     p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),*(f'-D{k}=${v:X}' for k,v in dict(code=at,codeend=at+size,hook=far(hook),speed=SPEED,dark=DARK,song=SONG).items()),str(S/'staff.asm'),str(path)],capture_output=True,text=True)
     if p.returncode:raise SystemExit(p.stdout[-1500:]+p.stderr[-2500:])
     print(f'staff roll: {n} lines, about {(8*(n+58))*256/SPEED/60:.0f} seconds, {len(z)} bytes at',hex(at))

@@ -37,9 +37,8 @@ for pg in P:
     if mode=='show':e.keep()
 if mode=='record':F.write_bytes(pickle.dumps(out));print('recorded',len(out))
 elif mode=='compare':
-    # since 2026-12-29 encyclopages.py makes films, endings, enemies, items, techs, songs, atlas and the first menu anew: t_encyclo.py looks after these. Here: the gallery, the large enemies, the Arena's messages stay as they were, and every page can be shown
-    old=pickle.loads(F.read_bytes());anew=[p for p in out if 0x110a<=p<0x1114 or 0x1133<=p<0x1342 or 0x1349<=p<0x161a or 0x1805<=p<0x180d];bad=[hex(p) for p in out if p not in old or out[p][0]!=old[p][0] and p not in anew];same=[p for p in anew if out[p][0]==old[p][0]]
+    # recorded anew with build 8 (2026-12-30), whose pages all come from the DS's files, after looking at them beside build 7's (work/lookpages.py)
+    old=pickle.loads(F.read_bytes());bad=[hex(p) for p in out if p not in old or out[p][0]!=old[p][0]]
     T=[out[p][1] for p in out];O=[old[p][1] for p in out if p in old]
-    print('pages made anew',len(anew),'| of them still as before (an old ROM?)',[hex(p) for p in same]);bad+=[hex(p) for p in same]
-    print('PASS' if not bad else 'FAIL',len(out)-len(anew),'pages that must not change; wrong:',bad);print('frames to load: before',round(sum(O)/len(O),1),'longest',max(O),'| now',round(sum(T)/len(T),1),'longest',max(T));sys.exit(bool(bad))
+    print('PASS' if not bad else 'FAIL',len(out),'pages as recorded; other:',bad);print('frames to load: before',round(sum(O)/len(O),1),'longest',max(O),'| now',round(sum(T)/len(T),1),'longest',max(T));sys.exit(bool(bad))
 else:e.contact('extras',6)

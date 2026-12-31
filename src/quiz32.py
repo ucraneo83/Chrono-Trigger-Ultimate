@@ -1,6 +1,5 @@
 from vortex32 import *
-import json
-questions=json.loads(Path('quiz25.json').read_text())
+from silent import questions
 def book():
  assert len(questions)==35
  code=b''

@@ -22,5 +22,6 @@ def main():
     old=[p for p in out.rglob('*') if p.is_file() and '.git' not in p.relative_to(out).parts] if out.exists() else []
     gone=[p for p in old if p.relative_to(out).as_posix() not in put]
     for f,b in put.items():p=out/f;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
-    print(len(put),'files written to',out,'| files there that are not in the tree any more:',[p.relative_to(out).as_posix() for p in gone])
+    for p in gone:p.unlink()                                                            # until build 7 they were only named, and stayed
+    print(len(put),'files written to',out,'| removed, because they are not in the tree any more:',[p.relative_to(out).as_posix() for p in gone])
 main()

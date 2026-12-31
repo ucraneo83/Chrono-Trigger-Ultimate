@@ -21,12 +21,13 @@ Left out on purpose: the DS version's touch controls and wireless play.
 Known gaps are listed in `release/TESTING.md`, the state of the work in `docs/STATUS.md`, what the playthrough found in `docs/PLAY.md` and `docs/QUESTS.md`. The builds are listed in `release/README.txt`.
 
 ## Building
-Windows, Python 3.12, Node.js, asar 1.91.
+Windows, Python 3.12, Node.js, asar 1.91. Everything that comes from the games is read from your own two copies while it is built; no extracted files are needed.
 1. `originals/Chrono Trigger (USA).sfc` (SHA-256 `06d1c2b0...0829a9`) and `originals/Chrono Trigger (USA) (En,Fr).nds`.
 2. `toolchain/asar/asar.exe` and `toolchain/node/node.exe`; for the tests the libretro cores in `toolchain/snes9x` and `toolchain/desmume`.
-3. `python build.py`, then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`.
+3. Once, with a Python that has Pillow and numpy: `python src/dsport/galleries.py write build/pages.pickle` (the pictures of the Extras, about a minute).
+4. `python build.py`, then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`.
 
-**A fresh copy cannot be built yet:** 35 input files in `src/` (`*.bin`, `*.romdata`, `*.tbl`, `*.tsv`, three `*.json`) were taken from the games by earlier tools that are not in this repository, so they are left out. So is `src/dsport/ds_wording.local`, the table of descriptions, battle messages, setting names and menu explanations that follow the DS version's wording (`src/dsport/wording.py` says what must be in it). The tool that makes the film files is not here either. Several tests also need a save file and recordings that are not included.
+The tool that makes the film files is not here; without them the game goes on where a film would start. Several tests also need a save file and recordings that are not included.
 
 ## Folders
 `src/dsport` converts the DS version's content (start with `docs/CONVERTER.md`); the rest of `src` is the earlier v0.36; `tests` drive the game in an emulator; `docs` hold what was learnt; `release` is the kit for testers.

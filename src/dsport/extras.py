@@ -3,8 +3,8 @@ make(rom) gives the text of extras_tables.asm and the addresses the code needs."
 import sys,struct
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from roms import *;import foes
-from chips import overlay
+from roms import *;import foes,inputs
+from chips import overlay;from pages import TABLEEND
 LISTS=((0x2140454,0x9e),(0x213fd74,0x58))              # the bestiary's two lists in overlay 9: records of ten halfwords, the third is the enemy
 MATES=((53,54),(55,56),(58,181,182),(62,63),(64,65),(97,98),(107,108),(110,111),(147,148,173),(160,165,168),(176,177,178),(179,180),(183,190),(184,185),(203,204,205),(206,237,239),(209,210,211),(215,216),(246,247))
 ITEM=0x8000
@@ -13,7 +13,7 @@ def eras(item):
     return ([154,188],[250],[168,58,189,ITEM|item(0x42)],[ITEM|item(0x55),ITEM|item(0x3016)],[190,ITEM|item(0x3026)],[239],[176],[296])
 def itemnumbers(rom):
     """the number in the bag for each of v0.36's 268 pages of things; 0 for the eight things of the Arena and the last twelve, the quest items"""
-    old=(ROOT/'src'/'item18.tbl').read_bytes();r=bytes(rom);k=r.find(old[:32]);best=(0,0)                  # names.py changes some of its numbers: the place that is most like it
+    old=inputs.item18();r=bytes(rom);k=r.find(old[:32]);best=(0,0)                  # names.py changes some of its numbers: the place that is most like it
     while k>=0:best=max(best,(sum(a==c for a,c in zip(old,r[k:k+268])),k));k=r.find(old[:32],k+1)
     assert best[0]>200,best;assert not any(r[0x24E7CB:0x24E7D7]),'something was written over the end of the viewer\'s list of things (E4E6CB)'
     return bytes(rom[best[1]:best[1]+256])+bytes(12)
@@ -50,7 +50,7 @@ def install(path):
     """onto the finished ROM: the code goes into the first free stretch of a bank that is long enough"""
     import subprocess,re
     r=bytearray(path.read_bytes());t,a=make(r);S=Path(__file__).parent;(S/'extras_tables.asm').write_text(t,newline='\n')
-    m=next(m for m in re.finditer(rb'\xff{8192,}',bytes(r)) if m.start()>=0x400000 and (m.start()+16)>>16==(m.start()+16+0x1fd0)>>16);at=m.start()+16
+    m=next(m for m in re.compile(rb'\xff{8192,}').finditer(bytes(r),TABLEEND) if (m.start()+16)>>16==(m.start()+16+0x1fd0)>>16);at=m.start()+16
     p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),*(f'-D{k}=${v:X}' for k,v in dict(a,code=at,codeend=at+0x1fd0).items()),str(S/'extras.asm'),str(path)],capture_output=True,text=True)
     if p.returncode:raise SystemExit(p.stdout[-1500:]+p.stderr[-2500:])
     print('Extras open entry by entry; code at',hex(at),p.stdout.strip()[-40:])

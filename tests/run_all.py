@@ -16,7 +16,7 @@ class Job:
 
 def jobs(story):
     rooms=sorted({int(a.split(':')[0]) for a in (R/'work'/'entall.txt').read_text().split()});T=lambda n:f'tests/t_{n}.py'
-    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages')]
+    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages','closed','table')]
     J+=[Job('menus',['tests/tour.py','equip','lists','duals','triples','desc'],10)]               # lists that scroll, descriptions; its pictures are for looking at
     J+=[Job('encyclo',[T('encyclo')],10),Job('files',[T('files')],10)]                          # the Extras' pages; first start without a save, the three files
     J+=[Job('live',[T('live')],10)]                                                    # needs the recording of the DS game (work/nds/live), says SKIP without it

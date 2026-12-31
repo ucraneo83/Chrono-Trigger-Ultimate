@@ -14,6 +14,10 @@ exhirom
 !mQuest = $78        ; 12 bits, the quest items of the Lost Sanctum as at $7F01B0 (quest.asm)
 !mPit = $7a          ; 8 bits, the things for the Arena's monsters, bought ones at $7F01E1 (arena.asm)
 !t = $3F7EF0         ; for a moment only
+!gap = !t+16         ; 0: the page shown is open; 1: closed, just come to; 2: closed and on the screen (the page "???")
+!zoom = !t+18        ; large pictures of the enemies ($12) when it was come to
+!first = !t+20       ; the first of the seven names on a page of films or songs
+!was = !t+22
 !proxy = $01C0       ; the room number all DS rooms share
 
 org $C70004                        ; every song and sound goes through here
@@ -581,7 +585,15 @@ EraOpen:                           ; A = era 0-7: all enemies and items of its l
 .yes
  rts
 
-Step:                              ; one page on in the direction !t+4 ($0001 or $FFFF), to the next that is open
+GapPage:                           ; by section: the page that stands for closed entries, as the DS shows ???; 0: they are passed over (first menu, films, atlas, songs, rooms, Personal Data)
+ dw $0000,$0000,$1342,$1343,$1344,$1345,$1346,$0000,$0000,$0000,$0000,$0000
+Skip:                              ; to the next that is open
+ lda #$0001
+ bra +
+Step:                              ; one page on in the direction !t+4 ($0001 or $FFFF): to the next that is open, or to the first of some that are closed; from there on behind them
+ lda.l !gap
++
+ sta.l !was
  lda $06
  sta.l !t+6
 -
@@ -599,11 +611,22 @@ Step:                              ; one page on in the direction !t+4 ($0001 or
  sta $02
  jsr PageOpen
  bcs .done
+ lda.l !was
+ bne .on
+ ldx $00
+ lda.l GapPage,x
+ beq .on
+ lda #$0001
+ sta.l !gap
+ rts
+.on
  lda.l !t+6
  dec
  sta.l !t+6
  bne -
 .done
+ lda #$0000
+ sta.l !gap
  rts
 SectionCount:                      ; X = section x 2: A = its pages. Keeps X and Y
  lda #$0009
@@ -668,12 +691,40 @@ BrowseHook:
 +
  jsr SectionCount
  sta $06
+ lda.l !gap
+ beq .ask
+ ldx $00
+ lda.l GapPage,x
+ beq .clear
+ lda $02
+ jsr PageOpen
+ bcs .clear
+ lda.l !gap
+ cmp #$0001
+ bne .again
+ inc
+ sta.l !gap
+ lda $12
+ sta.l !zoom
+ bra .closed
+.again                             ; still there: A or B was pressed. A must not turn on the large pictures here
+ lda.l !zoom
+ bne .closed
+ stz $12
+.closed
+ ldx $00
+ lda.l GapPage,x
+ jmp .page
+.clear
+ lda #$0000
+ sta.l !gap
+.ask
  lda $02
  jsr PageOpen
  bcs .show
  lda #$0001
  sta.l !t+4
- jsr Step
+ jsr Skip
 .show
  ldy $1c
  bne .old
@@ -868,7 +919,15 @@ CountOpen:
 
 ; ---- Personal Data: the numbers on the finished page. A8 X16, the screen is off
 Numbers:
+ lda.l !gap
+ beq +
+ rtl                               ; ???: no numbers
++
  ldx $00
+ cpx #$0002
+ beq Names
+ cpx #$0010
+ beq Names
  cpx #$000a
  bne .plain
  rep #$20                          ; the line "in the bag" asks by the old number of the page
@@ -893,8 +952,73 @@ Numbers:
  jmp PersonalNumbers
 +
  cpx #!rooms
- beq Marks
+ bne +
+ jmp Marks
++
  rtl
+Names:                             ; films and songs: seven names on a page; those of closed ones are not told. A8 X16
+ rep #$20
+ jsr SectionCount
+ sec
+ sbc #$0007
+ sta.l !first
+ lda $02
+ sec
+ sbc #$0003
+ bpl +
+ lda #$0000
++
+ cmp.l !first
+ bcs +
+ sta.l !first
++
+ ldy #$0000
+.name
+ tya
+ clc
+ adc.l !first
+ phy
+ jsr PageOpen
+ ply
+ bcs .next
+ tya                               ; line 5 + 3 * Y, cell 5
+ asl
+ sta $72
+ tya
+ clc
+ adc $72
+ adc #$0005
+ asl
+ asl
+ asl
+ asl
+ asl
+ adc #$7c05
+ pha
+ sta $2116
+ lda #$0c3f                        ; ? in the colour of the others
+ sta $2118
+ sta $2118
+ sta $2118
+ ldx #$0016
+ jsr .blank
+ pla
+ clc
+ adc #$0020                        ; a long name goes on below
+ sta $2116
+ ldx #$0019
+ jsr .blank
+.next
+ iny
+ cpy #$0007
+ bne .name
+ sep #$20
+ rtl
+.blank
+ stz $2118
+ dex
+ bne .blank
+ rts
 Marks:                             ; the treasures of a room: sprites over its picture. Every page switches the sprites off again when it is loaded
  rep #$20
  lda $02

@@ -1,5 +1,5 @@
 """The Arena of the Ages by the DS's rules (docs/ARENA.md): tables, letters and texts for arena.asm, and where all of it goes.
-The room it takes is that of v0.36's own Arena (pre-drawn pages), which this one replaces."""
+It lies behind the pages of the Extras."""
 import struct,pickle,sys,subprocess,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
@@ -14,32 +14,13 @@ w16=lambda a,n:struct.unpack(f'<{n}H',ov(a,2*n))
 s16=lambda a,n:struct.unpack(f'<{n}h',ov(a,2*n))
 ORDER=(2,5,8,7,3,4,6,9)                 # columns of the DS's tables -> strength, speed, evasion, magic defense, accuracy, magic, stamina, trust
 TRAIN=[0x4014+k for k in range(8)]
-# ---- where v0.36's Arena lies
-def old_arena(r):
-    """stretches of the finished v0.36 ROM that only its Arena's pages use (positions as in extend36.py)"""
-    S=ROOT/'src';P=lambda n:pickle.loads((S/n).read_bytes());flat={};own={}
-    for n in ('main','monsters','other','plans','arena'):
-        d=P(n+('16' if n=='arena' else '11')+'.romdata');flat.update(d);own.update({k:n=='arena' for k in d})
-    d=P('front11.romdata');flat.update(d);own.update({k:False for k in d});_,forms,training=P('forms22.romdata');flat.update(training);own.update({k:True for k in training})
-    for i in range(16):flat[0x17b0+i]=[b''];own[0x17b0+i]=True
-    use={};arena=0x413200;reserve=0x417800
-    def add(p,n,who):
-        for k in range(n):use.setdefault(int.from_bytes(r[p+3*k:p+3*k+3],'little'),set()).add(who)
-    for pg,items in sorted(flat.items()):
-        if pg<0x1710 or pg>=0x1800:p=0x410000+6*(pg-0x1100)
-        elif 0x17f0<=pg<=0x17ff:p=(0x412480 if pg<0x17f8 else 0x412b00)+(pg&7)*99
-        elif 0x17dc<=pg<=0x17ef:p=reserve;reserve+=len(items)*3
-        else:p=arena;arena+=len(items)*3
-        add(p,len(items),own[pg])
-    for at,items in forms.items():add(at,len(items),True)
-    add(0x4127a0,165,True);ks=sorted(use);out=[]
-    sys.path.insert(0,str(S));from zpack import unpack
-    end=lambda r,a:a+unpack(r[a:a+0x9000],0,bytes(65536))[1]
-    for a in ks:
-        if use[a]=={True}:
-            b=min(end(r,a),next((k for k in ks if k>a),0x800000))
-            if out and out[-1][1]==a and a&0xffff:out[-1][1]=b
-            else:out.append([a,b])
+# ---- its room
+def room(r,taken):
+    """the free ends of the banks behind the pages of the Extras (src/extend36.py fills them from 42 on); taken: stretches that belong to others"""
+    out=[]
+    for b in range(0x42,0x7e):
+        z=r[b<<16:(b+1)<<16];n=len(z)-len(z.rstrip(b'\xff'));a,e=((b+1)<<16)-n+16,(b+1)<<16
+        if e-a>=64 and not any(x<e and a<y for x,y in taken):out.append([a,e])
     return out
 # ---- tables
 def tables():
@@ -209,10 +190,9 @@ def helper(x):
     """one more object in the hall's converted script: it hands out the sprite colours (command FD 20) in every picture"""
     n=x[0];ptr=struct.unpack_from(f'<{16*n}H',x,1);code=x[1+32*n:];end=32*(n+1)+len(code);own=bytes.fromhex('00fd201103')+b'\0'      # an object's code runs to the first 00 while the room loads, the rest from then on
     return bytes([n+1])+struct.pack(f'<{16*(n+1)}H',*(p+32 for p in ptr),end,*[end+5]*15)+code+own
-def install(rom,out,extra=()):
-    """puts everything into the room of the old Arena, assembles; returns what is left of that room"""
-    old=old_arena(rom)
-    for a,b in old:rom[a:b]=b'\xff'*(b-a)
+def install(rom,out,extra=(),taken=()):
+    """puts everything into the free ends of the banks, assembles; returns what is left of them"""
+    old=room(rom,taken)
     space=[list(s) for s in old]+[list(s) for s in extra]
     P,N,W,blocks=pieces();D={}
     def fit(n):
