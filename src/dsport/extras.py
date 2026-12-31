@@ -27,7 +27,7 @@ def make(rom):
     w=lambda L:'\n'.join(' dw '+','.join(f'${v:04X}' for v in L[a:a+16]) for a in range(0,len(L),16))
     b=lambda L:'\n'.join(' db '+','.join(f'${v:02X}' for v in L[a:a+16]) for a in range(0,len(L),16))
     pairs=[v for g in MATES for a in g for c in g if a!=c for v in (a,c)]+[v for a in range(225,230) for c in range(224,a) for v in (a,c)]+[0xffff]
-    import encyclopages;things=encyclopages.things(rom);E=eras(foes.item);t=['; made by extras.py','SongList:',b(songs),'SongEnd:','FoeOf:',w(of),'Mates:',w(pairs),'FoePage:',w(foe),'ItemPage:',b(items),'OldItem:',w([o for _,o in things]),
+    import encyclopages,encyclo;things=encyclopages.things(rom);E=eras(foes.item);t=['; made by extras.py','SongList:',b(songs),'SongEnd:','FoeOf:',w(of),'Mates:',w(pairs),'FoePage:',w(foe),'ItemPage:',b(items),'OldItem:',w([o for _,o in things]),'UseLine:',w([encyclo.useline(c) for c,_ in things]),
        'FilmPage:',b(FILMS),'PicturePage:',b(PICTURES),'AtlasPage:',b(ATLAS),'Eras:',' dw '+','.join(f'Era{n}' for n in range(8)),'EraLists:']
     for n,L in enumerate(E):t+=[f'Era{n}:',w([*L,0xffff])]
     q=encyclopages.rooms(rom);t+=['RoomEra:',b(q['era']),'RoomFirst:',b(q['first'])];m=bytearray(b'\0');off=[]
@@ -50,8 +50,8 @@ def install(path):
     """onto the finished ROM: the code goes into the first free stretch of a bank that is long enough"""
     import subprocess,re
     r=bytearray(path.read_bytes());t,a=make(r);S=Path(__file__).parent;(S/'extras_tables.asm').write_text(t,newline='\n')
-    m=next(m for m in re.compile(rb'\xff{8192,}').finditer(bytes(r),TABLEEND) if (m.start()+16)>>16==(m.start()+16+0x1fd0)>>16);at=m.start()+16
-    p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),*(f'-D{k}=${v:X}' for k,v in dict(a,code=at,codeend=at+0x1fd0).items()),str(S/'extras.asm'),str(path)],capture_output=True,text=True)
+    m=next(m for m in re.compile(rb'\xff{9216,}').finditer(bytes(r),TABLEEND) if (m.start()+16)>>16==(m.start()+16+0x23d0)>>16);at=m.start()+16
+    p=subprocess.run([str(ROOT/'toolchain'/'asar'/'asar.exe'),*(f'-D{k}=${v:X}' for k,v in dict(a,code=at,codeend=at+0x23d0).items()),str(S/'extras.asm'),str(path)],capture_output=True,text=True)
     if p.returncode:raise SystemExit(p.stdout[-1500:]+p.stderr[-2500:])
     print('Extras open entry by entry; code at',hex(at),p.stdout.strip()[-40:])
 if __name__=='__main__':

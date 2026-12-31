@@ -1,5 +1,5 @@
 -- Mesen, driven from Python (tests/emu_mesen.py) over two named pipes: at the end of a frame it waits for commands until one says "run".
--- run N MASK | w OFF LEN + bytes (work ram) | s OFF LEN + bytes (save ram) | W | S (read all of it) | p (picture, PNG) | save | load LEN + bytes | reset | quit
+-- run N MASK | w OFF LEN + bytes (work ram) | s OFF LEN + bytes (save ram) | W | S (read all of it) | p (picture, PNG) | Y (answers Y) | save | load LEN + bytes | reset | quit
 local W, S = emu.memType.snesWorkRam, emu.memType.snesSaveRam
 local cmd, out, left, mask, want, hook
 local KEYS = { [0] = "b", "y", "select", "start", "up", "down", "left", "right", "a", "x", "l", "r" }
@@ -44,6 +44,7 @@ local function serve(inside)
     elseif c == "w" then put(W, a, b)
     elseif c == "s" then put(S, a, b)
     elseif c == "W" then dump(W, 0x20000)
+    elseif c == "Y" then out:write("Y")                                    -- here I am, waiting: now the host may hand out the memory
     elseif c == "S" then local n = emu.getMemorySize(S); out:write(string.pack("<I4", n)); dump(S, n)
     elseif c == "p" then blob(emu.takeScreenshot())
     elseif c == "save" then blob(emu.createSavestate())

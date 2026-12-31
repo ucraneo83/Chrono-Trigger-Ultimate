@@ -42,9 +42,12 @@ PLAYING
   runs on a phone or on the Deck.
   Films: put the .msu file and the ten .pcm files into the same folder as
   the ROM and change no name.
-  Mesen: all new rooms, the opening film, a battle, saving and some menus
-  were tried there and look the same. Other emulators and MSU-1 cartridges have not been tried:
-  please say which one you use.
+  Mesen: the menus, all new rooms, saving, fights and the opening film were
+  tried there and look the same. The whole story was played there by script
+  on the ROM just before this one, and the scenes repaired since then on
+  this one.
+  Other emulators and MSU-1 cartridges have not been tried: please say
+  which one you use.
 
 SOURCE AND CREDITS
   Chrono Trigger belongs to Square Enix. Up to v0.36 made with Codex, from
@@ -60,6 +63,18 @@ PATCH
   CRC32 2D206BF7. The result has the CRC32 of the newest build below.
 
 BUILDS (newest first; CRC32 of the ROM)
+   9  CF4706A2  2026-12-31  In the ruined dome of 2300 A.D. and on Death Peak
+                            the picture ran off over the whole map, you did
+                            not see your party any more, and a fight on Death
+                            Peak went on out of sight: repaired. In 22 more
+                            places the picture stood one or two rows off:
+                            repaired too.
+                            Extras: "Usable by" on the pages of things named
+                            all seven heroes who can use a thing. As in the
+                            DS version it names only those who have joined
+                            you in the chosen file, so it tells nothing of
+                            the story any more. Everything else is as in
+                            build 8; saves go on working.
    8  36E4F7FF  2026-12-31  Extras: the large picture of the Dream Devourer
                             was not the DS version's (a red shell with a blue
                             figure); now it shows him as in the fight. 18

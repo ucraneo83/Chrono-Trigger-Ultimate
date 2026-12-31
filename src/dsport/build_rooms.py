@@ -3,7 +3,7 @@ Rooms whose script still needs something are left out and listed; their number l
 import sys,subprocess,shutil,os,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from assemble import *;from restore import restore;from pack import pack;import foes,dialog,slots,chips,maps,story,worlds,chests,names,misc,arena as pit,smidge,stable,schala
+from assemble import *;from restore import restore;from pack import pack;import camera,foes,dialog,slots,chips,maps,story,worlds,chests,names,misc,arena as pit,smidge,stable,schala
 CODE,TABLES,FOECODE,DATA=0x7A5000,0x7A5300,0x7A6600,0x7A6E00
 AIBANK,FOETABLES,COLOURS=0x7B0000,0x7B3000,0x7DE000
 SETS=0x7CC600                              # tilesets.asm
@@ -21,6 +21,8 @@ def ds_exits(room,_c={}):
 def raw_layers(room):
     from restore import decode,dmap
     return decode(dmap(int.from_bytes(ds_room(room)[8:10],'little')))[2:]
+def layers(room):
+    _,D,L,_=maps.decode(maps.dmap(int.from_bytes(ds_room(room)[8:10],'little')));return [(w,h,bytes(l)) for (w,h),l in zip(D,L)]
 def colour_set(n,order=(1,2,3,4,5,6,7)):
     """a DS room colour set as the SNES keeps them: 7 rows of 15 (the DS file has a header, the window's row and each row's first colour too)"""
     z=ds(f'Map/Bg/BgPlt_{n:04d}_ncl.bin');assert z[:4]==b'NCL\0' and z[4]==176
@@ -159,7 +161,7 @@ def main():
             only={x for a in sys.argv[sys.argv.index('--only')+1].split(',') for x in range(int(a.split('-')[0]),int(a.split('-')[-1])+1)};print('rooms ready in all',len(rec));rec={k:v for k,v in rec.items() if k in only}
         if '--arena' in sys.argv:rec=arena(numbers,ev,rec[659])        # test ROM only
         ready=sorted(rec);print('rooms ready',len(ready),ready)
-        for e in {v[5] for v in rec.values()}:ev[e]=store(ev[e])
+        for e in {v[5] for v in rec.values()}:ev[e]=store(camera.snes(ev[e],[(tuple(v[6]),layers(i)) for i,v in rec.items() if v[5]==e]))
         for i,v in sorted(rec.items()):
             if v[4] not in mp:
                 z=restore(i if '--arena' not in sys.argv else 659)[0]

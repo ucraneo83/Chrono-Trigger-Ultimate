@@ -16,7 +16,7 @@ class Job:
 
 def jobs(story):
     rooms=sorted({int(a.split(':')[0]) for a in (R/'work'/'entall.txt').read_text().split()});T=lambda n:f'tests/t_{n}.py'
-    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages','closed','table')]
+    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','camera','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages','closed','table','usable')]
     J+=[Job('menus',['tests/tour.py','equip','lists','duals','triples','desc'],10)]               # lists that scroll, descriptions; its pictures are for looking at
     J+=[Job('encyclo',[T('encyclo')],10),Job('files',[T('files')],10)]                          # the Extras' pages; first start without a save, the three files
     J+=[Job('live',[T('live')],10)]                                                    # needs the recording of the DS game (work/nds/live), says SKIP without it
@@ -45,6 +45,8 @@ def judge(j,code):
     if j.name=='story':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='quests':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='endings':more=f'complete {sum("mark: all there" in l for l in t)}, '+(next((l[:200] for l in t if l.startswith(('PASS','FAIL'))),'no result'))
+    seen=sum('PICTURE:' in l for l in t)
+    if j.name in('story','quests','endings') and seen:j.good=False;more+=f', the party out of the picture {seen} times'
     if j.name=='scenes':more=f'ok {n("ok")}, stuck {n("STUCK")}, not reached {n("none")}'
     return f'{"ok" if j.good else "BAD"} {j.name} exit {code}, {more}, {time.time()-j.t0:.0f} s'
 

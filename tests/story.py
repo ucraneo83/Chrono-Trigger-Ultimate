@@ -3,14 +3,18 @@ Every text window is photographed when it is full; the sheets work/shots/play_<s
 import sys,os,time,shutil;from pathlib import Path
 R=Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'tests'),str(R/'src'/'dsport')]
 from play import *
-KEEP=R/'work'/'play'
+MESEN=os.environ.get('CORE')=='mesen';KEEP=R/'work'/('play_mesen' if MESEN else 'play');KEEP.mkdir(parents=True,exist_ok=True)      # the two emulators cannot read each other's states
 KIT=R/'work'/'play_kit'                                                             # states of an earlier run, brought along to another machine (tools/cloud_kit.py): where this run got stuck, it goes on from there
 def kept(name):
     p=KEEP/(name+'.state')
-    if p.exists() or not (KIT/(name+'.state')).exists():return p
+    if MESEN or p.exists() or not (KIT/(name+'.state')).exists():return p
     print('   from the kit:',name,flush=True);return KIT/(name+'.state')
 class Story(Play):
-    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
+    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.unseen=0;s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
+    def fresh(s):
+        """a step begins with the player's settings as they are at the start, whatever the step before it has left (one that got stuck may leave anything): in a chain as when it is played alone"""
+        s.strong=True;s.pick=0;s.nudge=s.shy=s.haste=s.once=s.trying=s.rock=False;s.stopif=s.aim=s.plan=None;s.first='attack';s.patience=80;s.never={};s.tried=set()
+        for k in('doors','win'):s.__dict__.pop(k,None)
     # ---- pictures
     def rows(s,a,b):
         """raw bytes of picture rows a to b (quick to compare)"""
@@ -39,7 +43,16 @@ class Story(Play):
         s.e.keep()
         if len(s.e.sheet)>=24:s.flush()
     def flush(s):
-        if s.e.__dict__.get('sheet'):s.e.contact(f'play_{s.name}_{s.sheets}',6);s.sheets+=1
+        if s.e.__dict__.get('sheet'):s.e.contact(f'{"mesen" if MESEN else "play"}_{s.name}_{s.sheets}',6);s.sheets+=1
+    def framed(s):
+        """the player has the controls: does he see whom he leads? $1D0A, $1D0E: the picture's corner in half cells. Until 2026-12-31 a camera order of the DS sent the picture on its way over the whole map
+        (dome of 2300 A.D., Death Peak), the scenes went on unseen, a fight too, and every step here passed"""
+        def out():
+            x,y,_=s.pos();a=(x>>7)-s.W(0x1d0a);b=(y>>7)-s.W(0x1d0e);return None if 0<=a<=32 and 0<=b<=30 else (a//2,b//2)      # not folded onto the map: the engine does not either and draws nobody
+        for _ in range(12):                                                         # it may still be on its way to him
+            if not out() or not s.control():return
+            s.e.run(10)
+        s.unseen+=1;print(f'   PICTURE: {s.name}, room {s.room():X}, the leader at {s.cell()} stands {out()} cells from the corner of the picture, camera order {s.w[0x1d00]}',flush=True);s.photo()
     def settle(s,limit=1500,answer=None):
         """texts and scenes to their end, fights won, until the player has the controls again"""
         n=quiet=mute=0;r=s.room()
@@ -50,7 +63,7 @@ class Story(Play):
             if s.fight():s.photo();s.win();s.photo();continue
             if s.control():
                 quiet+=1
-                if quiet>3:return
+                if quiet>3:return s.framed()
                 s.e.run(4);n+=1;continue
             quiet=0
             if s.look():
@@ -110,12 +123,12 @@ def main(a):
     if not a:print('story.py FIRST [LAST] | all; the steps:',*[f.__name__ for f in STEPS]);return 2      # hours of play are never started by mistake
     if a==['all']:a=[]
     if os.environ.get("DUMP"):import faulthandler;faulthandler.dump_traceback_later(int(os.environ["DUMP"]),exit=True)
-    s=Story();names=[f.__name__ for f in STEPS];i=names.index(a[0]) if a else 0;j=names.index(a[1]) if len(a)>1 else i if a else len(names)-1
+    s=Story(os.environ.get('ROM','build/msu/Chrono Trigger - Ultimate.sfc'));names=[f.__name__ for f in STEPS];i=names.index(a[0]) if a else 0;j=names.index(a[1]) if len(a)>1 else i if a else len(names)-1
     at=None;stuck=[]
     for n,f in enumerate(STEPS[i:j+1],i):
         was=f.after or (names[n-1] if n else None)
-        if was!=at:s.e.load(kept(was).read_bytes());s.e.run(1);s.enter()
-        at=f.__name__;s.name=f.__name__;s.sheets=0;t=time.time();s.until=s.e.frame+s.most;s.trace=[]
+        if was!=at:s.e.load(kept(was).read_bytes());s.e.run(1+int(os.environ.get('LATER','0')));s.enter()      # LATER: pictures to wait first, so that a second try is not the same one again
+        at=f.__name__;s.name=f.__name__;s.sheets=0;t=time.time();s.until=s.e.frame+s.most;s.trace=[];s.fresh()
         try:
             f(s)
             if s.story()==0 and f.__name__ not in('title',):raise Stuck('the party has lost, the game is over')
@@ -126,6 +139,7 @@ def main(a):
             (KEEP/'stuck.state').replace(KEEP/f'stuck_{s.name}.state');at=None;continue
         s.photo();s.flush();(KEEP/(s.name+'.state')).write_bytes(bytes(s.e.save()));print('ok  ',s.name,s.state(),f'{time.time()-t:.0f} s, {s.sheets} sheets',flush=True)
     if stuck:print('FAIL steps that got stuck (the run went on from the kit):',stuck)
-    return int(bool(stuck))
+    if s.unseen:print('FAIL the player did not see whom he leads:',s.unseen,'times (lines PICTURE)')
+    return 1 if stuck else 3 if s.unseen else 0
 if __name__=='__main__':
     sys.exit(main(sys.argv[1:]))

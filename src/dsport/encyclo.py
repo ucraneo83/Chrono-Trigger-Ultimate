@@ -113,7 +113,8 @@ def thing(p,code):
             a,s=RECORD[t];who=A[a+s*k+4]
             if t<3:b,q=POWER[t];w.line('Attack:' if t==0 else 'Defense:','???' if t==0 and not who&0xfb else str(A[b+q*k]))      # the DS: no number for what only Ayla or nobody can use (21331E8)
             L=[n for j,n in enumerate(HEROES) if who>>(7-j)&1]
-            if L:w.line('Usable by:',', '.join(L) if len(L)<7 else 'All')
+            p.use=0                                                             # for extras.asm, UsableBy: who, the line, does it take two
+            if L:y=w.y;w.line('Usable by:',', '.join(L) if len(L)<7 else 'All');p.use=0 if len(L)==7 else who&0xfe|(y|(w.y-y>1)<<5)<<8;assert w.y-y<3
         if dense and buy and sell and len(f'{buy}{sell}')<11:x=p.put(1,w.y,'Purchase:',GREY)+1;x=p.put(x,w.y,f'{buy} G')+1;x=p.put(x,w.y,'Sell:',GREY)+1;p.put(x,w.y,f'{sell} G');w.y+=1
         else:
             if buy:w.line('Purchase:',f'{buy} G')
@@ -134,6 +135,13 @@ def tech(p,t):
         if y+i>24:return 1
         x=p.put(1,y+i,HEROES[h]+':',GREY)+1;x=p.put(x,y+i,one(msg('tech',n)));m=str(mp);assert x<26,(t,n);p.put(26,y+i,'MP',GREY);p.put(31-len(m),y+i,m)
     return 0
+class Nowhere:
+    """a page that keeps nothing: only what thing() finds out about the line 'Usable by'"""
+    use=0
+    def clear(s,*a):pass
+    def put(s,x,y,t,colour=0):return x+len(t)
+def useline(code):
+    p=Nowhere();thing(p,code);return p.use
 KIND=lambda t:one(msg('extra',25+len(parts(t))))                          # Single Techs, Dual Techs, Triple Techs
 def codes():
     """our item number -> the DS's code"""

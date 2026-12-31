@@ -5,7 +5,7 @@ Mesen itself (GPL, by Sour) is not part of this project. Saved states of the two
 import ctypes as C,io,os,select,shutil,struct,subprocess,tempfile,atexit
 from pathlib import Path
 import emu
-HOST=os.environ.get('MESENH',str(Path.home()/'ct'/'mesenh'/'mesenh'))
+HOST=os.environ.get('MESENH') or str(next((p for p in(Path.home()/'ct'/'mesenh'/n for n in('mesenh-fast','mesenh')) if p.exists()),'mesenh'))     # -fast: hands out the memory itself (thread with the pipes mcmd and mout), 70 instead of 30 frames a second frame by frame
 class Call:
     """a function of the libretro core that some tests use directly; restype can be set as with ctypes"""
     def __init__(s,f):s.f=f
@@ -15,13 +15,15 @@ class Core:
         s.retro_get_memory_data=Call(e.memory);s.retro_get_memory_size=Call(lambda n:0x20000 if n==2 else e.sram_size());s.retro_reset=Call(e.reset);s.retro_run=Call(lambda:e.run(1))
 class Emu(emu.Emu):
     def __init__(s,rom,sram=None,folder=None):
-        s.w=(C.c_ubyte*0x20000)();s.frame=0;s.fmt=2;s.p=None;s.m=None;s.D=Core(s);s.start(rom,sram)
+        s.fast=b'/mcmd' in Path(HOST).read_bytes();s.w=(C.c_ubyte*0x20000)();s.frame=0;s.fmt=2;s.p=None;s.m=None;s.D=Core(s);s.start(rom,sram)
     def start(s,rom,sram):
         s.box=Path(tempfile.mkdtemp(prefix='mesen_'));(s.box/'home').mkdir()
-        for n in('cmd','out'):os.mkfifo(s.box/n)
+        for n in('cmd','out',*(('mcmd','mout') if s.fast else ())):os.mkfifo(s.box/n)
         env=dict(os.environ,BRIDGE=str(s.box));s.log=open(s.box/'log','wb')
         s.p=subprocess.Popen(['nice','-n','15',HOST,str(s.box/'home'),str(Path(rom).resolve()),str(emu.ROOT/'tests'/'mesen_bridge.lua'),'86400'],env=env,stdout=s.log,stderr=s.log);atexit.register(s.stop)
-        s.cmd=s.open('cmd',os.O_WRONLY);s.out=s.open('out',os.O_RDONLY);s.seen=None;s.mseen=None;s._pic=None;s.pull()
+        s.cmd=s.open('cmd',os.O_WRONLY);s.out=s.open('out',os.O_RDONLY);s.seen=None;s.mseen=None;s._pic=None
+        if s.fast:s.mcmd=s.open('mcmd',os.O_WRONLY);s.mout=s.open('mout',os.O_RDONLY)
+        s.pull()
         if sram:
             m=(C.c_ubyte*s.sram_size()).from_address(s.memory(0));b=Path(sram).read_bytes();m[:len(b)]=b;s.reset()
     def open(s,name,how):
@@ -37,26 +39,30 @@ class Emu(emu.Emu):
         if s.p and s.p.poll() is None:
             s.p.kill();s.p.wait()
         if s.p:
-            for f in(s.cmd,s.out):
+            for f in(s.cmd,s.out,*((s.mcmd,s.mout) if s.fast and hasattr(s,'mout') else ())):
                 try:os.close(f)
                 except OSError:pass
             shutil.rmtree(s.box,ignore_errors=True);s.p=None
     def send(s,line,data=b''):
         b=line.encode()+b'\n'+data
         while b:b=b[os.write(s.cmd,b):]
-    def get(s,n):
-        o=bytearray()
+    def get(s,n,f=None):
+        o=bytearray();f=s.out if f is None else f
         while len(o)<n:
-            if not select.select([s.out],[],[],5)[0]:
+            if not select.select([f],[],[],5)[0]:
                 if s.p.poll() is not None:raise RuntimeError('Mesen has ended: '+(s.box/'log').read_text(errors='replace')[-600:])
                 continue
-            b=os.read(s.out,min(1<<20,n-len(o)))
+            b=os.read(f,min(1<<20,n-len(o)))
             if not b:raise RuntimeError('Mesen has ended: '+(s.box/'log').read_text(errors='replace')[-600:])
             o+=b
         return bytes(o)
     def blob(s):return s.get(struct.unpack('<I',s.get(4))[0])
     # ---- memory: copies on this side; what a test has changed goes over before the next frame
     def pull(s):
+        if s.fast and s.seen is not None:                                            # the host hands the memory over in one piece while the script waits
+            s.send('Y');s.get(1);os.write(s.mcmd,b'W');s.seen=s.get(0x20000,s.mout);C.memmove(s.w,s.seen,0x20000);s._pic=None
+            if s.m is not None:os.write(s.mcmd,b'S');s.mseen=s.get(len(s.m),s.mout);C.memmove(s.m,s.mseen,len(s.m))
+            return
         s.send('W');s.seen=s.get(0x20000);C.memmove(s.w,s.seen,0x20000);s._pic=None
         if s.m is not None:s.send('S');n=struct.unpack('<I',s.get(4))[0];s.mseen=s.get(n);C.memmove(s.m,s.mseen,n)
     def push(s):

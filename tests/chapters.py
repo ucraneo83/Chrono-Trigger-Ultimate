@@ -257,7 +257,7 @@ def heckran(s):
     """through the Heckran Cave to its master (51)"""
     s.leave(1)
     for k in (2,4,3,4):s.leave(k);s.settle();s.photo()                             # up and down between the two halves of the cave
-    s.onto(52,31,0x51,'to the Heckran');s.photo()
+    s.first='tech';s.until+=60000;s.onto(52,31,0x51,'to the Heckran');s.photo()                                # blows take 10 to 50 of his 2100, a tech over 500: how long it lasts is luck (up to 30000 pictures on either emulator)
 @step
 def whirlpool(s):
     """into the whirlpool behind him, under the sea to Truce, to the gate at the fair"""
@@ -1841,15 +1841,30 @@ def dolift(s,x,y,e):
             except Stuck:pass
         s.e.run(30);s.settle(9000)
     s.photo();print('     lift',s.state(),flush=True)
-def lead(s,k,*way):
-    """goes on in short stretches and waits until somebody who follows (object k) is near again"""
-    for x,y in way:
-        s.go(x,y)
-        for _ in range(90):
-            a,b=s.stands(k);c=s.cell()
-            if abs(a-c[0])+abs(b-c[1])<=2 or s.flag(0x13c,0x80):break
+def lead(s,k,done,*way):
+    """goes on in short stretches and waits until somebody who follows (object k) is near again; at the end of the way until done(). He follows in a straight line and gets caught at walls: then back to him, and on from there one cell after the other. Begins at the place nearest to him"""
+    off=lambda x,y:(lambda a,b:abs(a-x)+abs(b-y))(*s.stands(k));follows=lambda:s.w[0x10218]==1      # script variable 12: he comes along; after a fight he is at home again
+    def near(n,ok):
+        for _ in range(n):
+            if ok() or done():return True
             s.e.run(6)
-        else:print('      it does not come after',(x,y),s.stands(k),flush=True)
+    way=way[min(range(len(way)),key=lambda i:off(*way[i])):]
+    for i,(x,y) in enumerate(way):
+        by=lambda:off(*s.cell())<=4;ok=(lambda:False) if i==len(way)-1 else by       # he stops about three cells behind
+        s.go(x,y)
+        for t in range(4):
+            if near(90,ok) or not follows():break
+            a,b=s.stands(k);print('      it does not come after',(x,y),(a,b),'back to it',flush=True)
+            try:s.walk(lambda p,i:abs((p[0]>>8)-a)+abs((p[1]>>8)-b)<=2,what='back to it')
+            except Stuck as no:print('      ',str(no)[:150],flush=True)
+            f=s.floor();cells=[]
+            for _,(tx,ty,_) in f.way(s.pos(),lambda p,i:(p[0]>>8,p[1]>>8)==(x,y)) or ():
+                if (tx>>8,ty>>8) not in cells[-1:]:cells.append((tx>>8,ty>>8))
+            for c in cells:
+                s.go(*c)
+                if not near(40,by) or not follows():break
+            s.go(x,y)
+        if done() or not follows():return
 @step
 def dolls(s):
     """the hall of the switches: three doors of light, the robot that makes way for its like, two dolls"""
@@ -1872,11 +1887,11 @@ def dolls(s):
     domeflags(s)
     for _ in range(3):                                                            # the robot follows him, but runs home when a fight begins on the way
         if s.flag(0x13c,0x80):break
-        s.until+=20000;s.talk(8,until=lambda:s.w[0x10218]==1);s.settle();s.photo();domeflags(s)
-        lead(s,8,(21,13),(21,19),(28,19),(33,19),(34,23),(34,27),(35,31),(40,33),(43,35),(43,40),(41,44),(35,44),(29,44),(23,44),(18,44),(12,45),(8,45),(8,41),(8,38),(8,36))
+        s.until+=40000;s.talk(8,until=lambda:s.w[0x10218]==1);s.settle();s.photo();domeflags(s)
+        lead(s,8,lambda:s.flag(0x13c,0x80),(21,13),(21,19),(28,19),(33,19),(34,23),(34,27),(35,31),(40,33),(43,35),(43,40),(41,44),(35,44),(29,44),(23,44),(18,44),(12,45),(8,45),(8,41),(8,38),(8,36))
         s.settle();s.photo();domeflags(s)
     want(s,0x3c,0x80,'the robot does not make way')
-    s.talk(22,until=lambda:s.flag(0x13c,2));s.settle();s.photo();domeflags(s);want(s,0x3c,2,'no second doll');s.shy=False
+    s.talk(22,until=lambda:s.flag(0x13c,2));s.settle();s.photo();domeflags(s);want(s,0x3c,2,'no second doll')
 @step
 def motherbrain(s):
     """Atropos, the two dolls in their places, Mother Brain"""

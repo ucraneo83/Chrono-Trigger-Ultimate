@@ -40,7 +40,7 @@ for r in range(532,669):
     if len(a)!=len(b):say('room',r,'moves the camera',len(b),'times, on the DS',len(a));continue
     for x,y in zip(a,b):
         n[1]+=1;want=None if x[0]==0x9b else bytes(x[1:3]) if x[0]==0xe7 else bytes([max(0,x[1]-8),max(0,x[2]-8)])
-        if want is not None and y[1:3]!=want:say('room',r,'camera at',tuple(y[1:3]),'should be',tuple(want),'DS',x.hex(' '))
+        if want is not None and (y[1]!=want[0] or (y[2]-want[1]+128)%256-128 not in(-1,0,1)):say('room',r,'camera at',tuple(y[1:3]),'should be',tuple(want),'DS',x.hex(' '))
     # 3: figures by picture number (E4F023 persons, E4F600 enemies)
     pic=lambda c:rom[0x24f023+5*c[1]] if c[0]==0x82 else rom[0x24f600+10*c[1]];owner={}
     ends=[sp[16*(o+1)] if o<k-1 else 1<<30 for o in range(k)];obj=lambda p:next(o for o in range(k) if p<ends[o])

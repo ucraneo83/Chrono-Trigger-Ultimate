@@ -1,6 +1,6 @@
 """New equipment that protects or strikes back, seen in real fights (docs/GEAR.md): the Elemental Aegis against an element, the seven tenths of the Regal Gown, which mirror answers which
 attack, and Nu Arcana's last hit point. t_shields.py [rom]"""
-import sys;from pathlib import Path
+import sys,time;from pathlib import Path
 R=Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'tests'),str(R/'src'/'dsport')]
 from onefoe import patched
 from emu import *
@@ -10,7 +10,7 @@ def check(ok,what,*more):
     bad+=not ok;print('PASS' if ok else 'FAIL',what,*more,flush=True)
 def fight(foe,gear,seconds,each=None,strike=False,hp=20000,enough=None):
     """gear: person -> (helmet, armour, weapon, accessory). Gives what each person loses per hit, and what the enemies lose: (who struck, damage, points left)"""
-    global e
+    global e;t0=time.time()
     CONTROL.write_bytes(patched(SRC,foe))
     if e is None:e=Emu(CONTROL,SAVE)
     else:e.reload(CONTROL,SAVE)
@@ -37,7 +37,7 @@ def fight(foe,gear,seconds,each=None,strike=False,hp=20000,enough=None):
             if h<hp:given.append((W(0xb1f4)>>7,hp-h,h));hit=True
         if hit:full()
         if enough and enough(given):break
-    e.keep();return taken,given
+    e.keep();print(f'     fight with {foe}: {f//60} s of the game in {time.time()-t0:.0f} s, hits taken {[len(taken[q]) for q in range(3)]}, given {len(given)}',flush=True);return taken,given
 # "Flea?" (240) does nothing but one magic attack with element 10; Schist (98) one blow with element 10 that is no magic
 def ordinary(w):                                                                        # the same people with the Aegis's and the Gown's work undone
     for k in range(4):w[0x5e6c+k]=4

@@ -1,12 +1,13 @@
 """Lists and spells at the same time: one casts while the player opens another one's techs and items. The fight must go on, and the names in the window must stay right.
-(Our names once kept their notes in work memory the spells use: the fight stopped for good.)  t_lists.py [rom]"""
+(Our names once kept their notes in work memory the spells use: the fight stopped for good.)  t_lists.py [rom [number of a fight, 1-5 ...]]"""
 import sys,ctypes as C;from pathlib import Path
 R=Path(__file__).resolve().parents[1];sys.path[:0]=[str(R/'tests'),str(R/'src'/'dsport')]
 rom=str(R/(sys.argv[1] if len(sys.argv)>1 else 'build/rooms.sfc'))
 from onefoe import patched
 from emu import *
 f=R/'work'/'control.sfc';bad=0;e=None
-for party,enemy in (((0,1,2),12),((3,4,5),40),((6,1,0),240),((2,4,6),12),((5,3,1),1)):
+ALL=((0,1,2),12),((3,4,5),40),((6,1,0),240),((2,4,6),12),((5,3,1),1)
+for party,enemy in [ALL[int(k)-1] for k in sys.argv[2:]] or ALL:
     f.write_bytes(patched(rom,enemy))
     if e:e.reload(f,R/'work'/'seed08.srm')
     else:e=Emu(f,R/'work'/'seed08.srm')

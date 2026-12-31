@@ -1,11 +1,11 @@
 # Chrono Trigger - Ultimate: testing
 
-ROM `Chrono Trigger - Ultimate.sfc`, build 8, CRC32 **36E4F7FF** (2026-12-31).
+ROM `Chrono Trigger - Ultimate.sfc`, build 9, CRC32 **CF4706A2** (2026-12-31).
 
 In builds 1 to 6 the Black Omen could not be entered, the Lost Sanctum could not be passed (its first ladder led nowhere), Lucca's mother could not be saved, and endings 1 (Beyond Time) and 3 (The Dream Project) stopped for good at "The End". Builds 1 to 4 could not be finished at all: they stopped in the cathedral of 600 A.D. (the organ) and in 2300 A.D. (the big computer). If you still have one of them, please play on with this one. Your save keeps working.
 
 ## Checked by script (Snes9x core)
-The full test (68 tests) ran on this very build on another machine: 66 passed; the two others failed at one place each through a fault of the test script and passed after its repair. The comparisons with the DS version's own program (rules of equipment and battle) were made on earlier builds; these rules have not been changed since.
+The full test (70 tests) ran on another machine on a ROM that differs from this one only in the scripts of 23 rooms, and there only in where the picture stands and, by one dot, where a light falls: 69 passed, among them the whole story, all endings and all films; the last one, the side quests, had stopped at six of its 61 steps through two faults of the test script and passed after their repair. Then the whole game was played once more by script in Snes9x on this very ROM: the story (152 steps), the side quests (61 steps) and all 17 ways to the endings. Nothing got stuck, and the party stood inside the picture whenever the player had the controls. The comparisons with the DS version's own program (rules of equipment and battle) were made on earlier builds; these rules have not been changed since.
 - The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps; most of the pictures were also looked at by eye): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
 - Commands that copy pieces of a map: every one takes the right piece (seven rooms were wrong until build 5).
 - All 7,371 dialogue texts compared one by one with the DS version's: names, words, width of the lines, centred lines, signs like *sigh*.
@@ -27,6 +27,7 @@ The full test (68 tests) ran on this very build on another machine: 66 passed; t
 - All 645 scripts of the DS version read command by command, and compared with the original's where it has them; the two levers in the prison of the Tyrano Lair.
 - The pictures of all 129 enemies of the new rooms against the DS's, dot for dot.
 - Every exit and every treasure chest of the new rooms can be reached on foot, or through a door that a scene opens.
+- "Usable by" in the Extras: on all 259 pages of things, with three parties, the names of those who have joined and nobody else.
 - The Extras: which entries open and when, and that a stretch of closed ones is one page with ???, in both directions. The Treasure Atlas with all 493 treasures of the DS version at their places and in the DS's order of eras and places, and the sums of money as the chests pay them; every line of the pages of 246 enemies, 259 items, 116 techs, 69 songs, 13 endings and 30 pictures against the DS version's texts and records; the number in the bag; the per cents of Personal Data, rounded as in the DS version's lists.
 - The title screen: 2,200 pictures, each the same as in the original game.
 - The pieces and colours of the maps of all new rooms against the DS's, one by one.
@@ -34,7 +35,7 @@ The full test (68 tests) ran on this very build on another machine: 66 passed; t
 ## Not checked yet
 - How hard the fights of the new places are: the script's party cannot lose there (it is given hit points, and three late weapons in the Vortex).
 - New scenes without a fight: those on the way through the Lost Sanctum and the Vortex were played; the others were only loaded and looked at.
-- The whole game on another emulator than Snes9x (in Mesen: the 132 new rooms, which look the same there, the opening film, the title, a battle, saving and loading, the new equipment, the six enemies that behave as on the DS, the equipment and tech lists), and a real console.
+- The whole game on another emulator than Snes9x, and a real console. In Mesen: the whole story was played there by script, 152 steps from New Game to Crono's return, on the candidate just before this ROM, and the scenes repaired since then (the ruined dome, Death Peak, the lift of the Ocean Palace) on this one. Also there: the 132 new rooms, which look the same, the opening film, the Arena and the Extras from the file screen, the new entrances on the world maps, saving and loading, the new equipment, the six enemies that behave as on the DS, the equipment and tech lists.
 
 ## Please play-test
 On Android or the Steam Deck, in RetroArch with the Snes9x core (see the README). Please say which device you used.
@@ -50,5 +51,4 @@ On Android or the Steam Deck, in RetroArch with the Snes9x core (see the README)
 For each problem: the place (map or screen), what you did and what you saw. A screenshot or a save helps most.
 
 ## Known gaps
-- Extras: "Usable by" names all who can use a thing, also heroes who have not joined yet; the DS version shows only those who have.
 - 137 one-line texts (descriptions of items and techs, messages of enemy techs) are shorter than the DS version's: the SNES window holds one line.

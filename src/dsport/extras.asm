@@ -13,6 +13,7 @@ exhirom
 !slice = $76
 !mQuest = $78        ; 12 bits, the quest items of the Lost Sanctum as at $7F01B0 (quest.asm)
 !mPit = $7a          ; 8 bits, the things for the Arena's monsters, bought ones at $7F01E1 (arena.asm)
+!joined = $7F01EF    ; saved with the file, unused by both games' scripts and code: the heroes who have joined, bit 0 Crono ... 6 Magus (the DS: byte +1171 of the loaded game)
 !t = $3F7EF0         ; for a moment only
 !gap = !t+16         ; 0: the page shown is open; 1: closed, just come to; 2: closed and on the screen (the page "???")
 !zoom = !t+18        ; large pictures of the enemies ($12) when it was come to
@@ -293,6 +294,13 @@ Sweep:
  cmp #$0007
  bcs .end
  pha
+ tax
+ sep #$20
+ lda.l Bits,x
+ ora.l !joined
+ sta.l !joined
+ rep #$20
+ lda $01,s
  ldx #!mPic
  jsr SetMark
  asl
@@ -925,9 +933,12 @@ Numbers:
 +
  ldx $00
  cpx #$0002
- beq Names
+ beq .names
  cpx #$0010
- beq Names
+ bne +
+.names
+ jmp Names
++
  cpx #$000a
  bne .plain
  rep #$20                          ; the line "in the bag" asks by the old number of the page
@@ -943,7 +954,7 @@ Numbers:
  pla
  sta $02
  sep #$20
- rtl
+ jmp UsableBy
 .plain
  jsl !quantity
  ldx $00
@@ -956,6 +967,202 @@ Numbers:
  jmp Marks
 +
  rtl
+; "Usable by" on the page of a thing: only the heroes who have joined in the chosen file, no line when there is none of them (the DS: 21334A4-21335AC, with small faces).
+; The finished page names all; a thing for everybody says "All" and stays. A8 X16
+UsableBy:
+ rep #$20
+ pei ($72)
+ pei ($74)
+ pei ($76)
+ pei ($78)
+ pei ($7a)
+ pei ($7c)
+ jsr .work
+ rep #$20
+ pla
+ sta $7c
+ pla
+ sta $7a
+ pla
+ sta $78
+ pla
+ sta $76
+ pla
+ sta $74
+ pla
+ sta $72
+ sep #$20
+ rtl
+.work
+ lda $02
+ asl
+ tax
+ lda.l UseLine,x                   ; low: who can use it, $80 Crono ... $02 Magus; high: the line, +$20 when the names take two; 0: nothing to do
+ bne +
+ sep #$20
+ rts
++
+ sta $72
+ sep #$20
+ ldx $68                           ; the file chosen on the title screen, as the DS asks for one: $7E2400 at 0, $7F0000 at $603
+ lda.l $300603+(!joined-$7F0000),x
+ sta $76
+ ldy #$0009
+-
+ lda.l $300580,x                   ; and who is in his party ($7E2980): saves of build 8 and before do not have the byte
+ cmp #$07
+ bcs +
+ phx
+ rep #$20
+ and #$00ff
+ tax
+ sep #$20
+ lda.l Bits,x
+ ora $76
+ sta $76
+ plx
++
+ inx
+ dey
+ bne -
+ lda $76
+ ldx #$0007
+-
+ lsr
+ rol $74
+ dex
+ bne -
+ asl $74                           ; Crono in bit 7 now, bit 0 clear
+ lda $72
+ and $74
+ cmp $72
+ bne +
+ rts                               ; all of them are there
++
+ sta $72
+ rep #$20
+ lda $73                           ; the line's first cell but one
+ and #$001f
+ asl
+ asl
+ asl
+ asl
+ asl
+ adc #$7c01
+ sta $75
+ sta $2116
+ ldx #$001e
+ jsr Names_blank
+ lda $73
+ and #$0020
+ beq +
+ lda $75
+ clc
+ adc #$0020
+ sta $2116
+ ldx #$001e
+ jsr Names_blank
++
+ lda $72
+ and #$00ff
+ bne +
+ sep #$20
+ rts
++
+ lda $75
+ sta $2116
+ ldx #$0000
+-
+ lda.l .label,x
+ and #$00ff
+ ora #$0c00
+ sta $2118
+ inx
+ cpx #$000a
+ bne -
+ stz $2118
+ lda #$0013                        ; room for 19 letters behind it, for 29 in the next line
+ sta $77
+ stz $79                           ; letters in this line
+ ldx #$0000                        ; hero x 8
+.hero
+ asl $72
+ lda $72
+ and #$0100
+ beq .next
+ lda $72                           ; a comma when another one follows
+ and #$00ff
+ cmp #$0001
+ lda.l .names,x                    ; how long the name is
+ and #$00ff
+ adc #$0000
+ sta $7b
+ lda $79
+ beq .word                         ; first one: no space
+ sec                               ; + 1 for the space
+ adc $7b
+ cmp $77
+ beq +
+ bcs .newline
++
+ lda #$0020
+ sta $2118
+ inc $79
+ bra .word
+.newline
+ lda $75
+ clc
+ adc #$0021                        ; the next line, one cell further in
+ sta $2116
+ stz $79
+ lda #$001d
+ sta $77
+.word
+ lda $79
+ clc
+ adc $7b
+ sta $79
+ lda.l .names,x
+ and #$00ff
+ tay
+ phx
+-
+ lda.l .names+1,x
+ and #$00ff
+ sta $2118
+ inx
+ dey
+ bne -
+ plx
+ lda $72
+ and #$00ff
+ beq .next
+ lda #$002c
+ sta $2118
+.next
+ lda $72                           ; the bit just asked is gone
+ and #$00ff
+ sta $72
+ txa
+ clc
+ adc #$0008
+ tax
+ cpx #$0038
+ beq +
+ jmp .hero
++
+ sep #$20
+ rts
+.label
+ db "Usable by:"
+.names
+ db 5,"Crono",0,0
+ db 5,"Marle",0,0
+ db 5,"Lucca",0,0
+ db 4,"Robo",0,0,0
+ db 4,"Frog",0,0,0
+ db 4,"Ayla",0,0,0
+ db 5,"Magus",0,0
 Names:                             ; films and songs: seven names on a page; those of closed ones are not told. A8 X16
  rep #$20
  jsr SectionCount

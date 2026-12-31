@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from assemble import *;import snestext as st,dialog
 from pack import pack
-import share
+import share,camera
 from text import raw
 NAMES=[f'cmes{i}' for i in range(6)]+[f'kmes{i}' for i in range(3)]+['mesi0']+[f'mesk{i}' for i in range(5)]+['mess0']+[f'mest{i}' for i in range(6)]+[f'msg0{i}' for i in range(1,5)]
 def packed_end(a):
@@ -124,6 +124,7 @@ def install(rom,T,extra=()):
         else:x,m=assemble(ds_event(i),T,known={**(twins(r) or {}),**watch(i,ds_event(i)),**wipes(r,T)})
         for q in m:miss[str(q[2])]+=1
         x=share.fit(x)                                                  # the End of Time is longer than the SNES's script memory
+        x=camera.snes(x,[(tuple(SNES[0x360000+14*q+10:0x360000+14*q+14]),()) for q in ROOMS if event_id(q)==i],snes_event(r),r)      # the picture's place: the SNES's, not the DS's
         z=pack(x);a=sp.put(z);assert a is not None,('no room for script',hex(i));done[i]=a;rom[0x3cf9f0+3*i:0x3cf9f3+3*i]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');n+=1;size+=len(z);same+=x==snes_event(r)
     T.enemy=renumber;T.room=None;assert not miss,dict(miss)
     print('room scripts',n,'packed',size,'bytes; the same as the original',same,'; commands without a rule',dict(miss),'| old space',room,'left of all',sp.left());return sp.r
