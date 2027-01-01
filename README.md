@@ -1,7 +1,5 @@
 # Chrono Trigger - Ultimate (SNES)
 
-> **Known fault, 2027-01-01, in all builds up to 10: equipment is lost on the Blackbird.** After the fall of Zeal Dalton locks the party up and takes its things. Found again, Robo does not get his helmet and armor back (with Robo in front Frog's equipment can be spoilt as well), Marle in front loses her armor, Lucca in front her helmet and armor. Nothing is lost with Frog or Ayla in front and Robo not in the party. **Keep a save from before the Last Village**, or take such a party there. At Cyrus's grave (600 A.D., optional) Frog's accessory vanishes: take it off before. The sources at this commit still have the faults; build 11 will repair both; lost things cannot be brought back.
-
 The SNES game Chrono Trigger (USA) with the content of the Nintendo DS version, played the SNES way: one screen, the game's own windows, the pad. Played by a script from New Game to all 13 endings, with the optional content; test reports from players are welcome (see `release/TESTING.md`).
 
 **No game data is in this repository.** You need your own copies of both games. The ROM, the films and everything taken from the games stay out of git (`.gitignore`).

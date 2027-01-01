@@ -6,10 +6,6 @@ sys.path.insert(0,str(Path(__file__).parent))
 from events import parse,snes_len,JUMPS,JUMP_BACK,check
 SCREEN={0xf0,0xf1,0xf3,0x2e,0x88,0xfe,0xff,0xe4,0xe5,0xe6,0x2f,0x8e,0xe8};WAIT=0xad
 TEXT={0xb8,0xbb,0xc0,0xc1,0xc2,0xc3,0xc4}
-# groups with other commands in them, taken from the original all the same: (room, place in its script)
-TOO={(0x19f,0x541),       # the lightning's loop
-     (0x19f,0xbee),(0x1db,0x452),(0x1db,0x46d)}
-LEAVE={(0x19e,0x49a)}        # the same light, a moment earlier on the DS
 SOUNDS={b'\xe8\xea':b'\xe8\x7e',         # the SNES's sound chip has nothing at these two numbers. EA is 7E for the DS's own screen (2043E68: it plays EA wherever a script asks for 7E), room 532
         b'\xec\x19\xef':b'\xec\x19\x46'} # room 623: 46 is nearest to the DS's recording (as long, the same course)
 def sounds(ev):
@@ -54,7 +50,7 @@ def splice(ev,edits):
 def snes(ev,original,room,log=None):
     edits=[]
     for a,b,x,y,at in groups(ev,original):
-        if screen(x,y) and (room,at) not in LEAVE or (room,at) in TOO:
+        if screen(x,y):
             edits.append((a,b,x))
             if log is not None:log.append((room,at,[z.hex(' ') for z in x],[z.hex(' ') for z in y]))
     out=splice(ev,edits) if edits else bytes(ev);bad=check(out,snes_len);was=check(bytes(ev),snes_len);assert len(bad)<=len(was),(hex(room),bad[:3]);return out

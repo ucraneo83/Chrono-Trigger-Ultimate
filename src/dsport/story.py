@@ -1,4 +1,6 @@
-"""The DS's script and texts for the rooms both games have: all 26 story text tables and all room scripts, converted, in place of the original's."""
+"""The scripts and texts of the rooms both games have. Since build 11 the original's own scripts run there, command by command, with the original's lines; what the DS added is put in: a few marks (`marks`), its lines under
+numbers the original does not use, and four rooms whose DS script holds new people or scenes (`ADDED`), converted. Before, all 479 were the DS's, converted; what the DS does in its own memory did harm in the SNES's again and
+again: the item bag (00136), the equipment on the Blackbird and at Cyrus's grave (00148)."""
 import sys,re,collections
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
@@ -80,7 +82,46 @@ def table(k,old,T,lost,ask):
     while S and not S[-1]:S.pop()
     return S
 SNES_TABLES={}
-KEEP={0}        # room 0 starts the game up (file screen); the DS's script for it belongs to the DS's own menus and stops the SNES
+ADDED={0x0d,0x0e,          # three and two people who explain the menus and the fights
+       0x1d0,0x1dd}        # the End of Time: light columns to the new places, the Arena; the talk that opens the Lost Sanctum
+def writes(z):
+    """the lasting mark a command writes, and which bits"""
+    if z[0] in(0x65,0x66):return (z[1]>>7<<8)|z[2],1<<(z[1]&7)
+    if z[0]==0x56:return z[2]|z[3]<<8,255
+    return None,0
+def needed(z):
+    """marks the DS's new rooms and our program read, and only the DS's scripts of old rooms write: 7F0182, which ending is playing and when it is over (arena4.asm); 7F010E bit 7, the party's things are taken away (room 667, the Arena)"""
+    a,b=writes(z);return a==0x182 or a==0x10e and b==0x80
+def marks(r,x):
+    """[(command of the original before which it stands, the DS's command, jumps that go past it)]; x: the converted DS script"""
+    import difflib
+    key=lambda z:z[:1] if z[0]==0xb8 else z[:-1] if z[0] in JUMPS else z
+    def cut(ev):_,ptr,c,at=parse(ev,snes_len);q=sorted(at);return ptr,c,at,q,[bytes(c[p:p+at[p]]) for p in q]
+    sp,sc,sa,S,A=cut(snes_event(r));dp,dc,da,D,B=cut(x);out=[];same={}
+    M=difflib.SequenceMatcher(None,[key(z) for z in A],[key(z) for z in B],autojunk=False).get_opcodes()
+    for t,i,j,k,l in M:
+        if t=='equal':same.update({S[i+h]:D[k+h] for h in range(j-i)})
+        else:out+=[(i,m) for m in range(k,l) if needed(B[m])]
+    past={}
+    for i,m in out:                                                 # who jumps to the command behind it in the original jumps to the mark on the DS (the splice sends him there) or past it (a loop that waits for the end)
+        for p in S:
+            if sc[p] in JUMPS and target(sc,p,sa[p])==S[i] and p in same:
+                to=target(dc,same[p],da[same[p]]);assert to in(D[m],D[m+1]),(hex(r),hex(p),'jumps somewhere else')
+                if to==D[m+1]:past.setdefault(m,[]).append(p)
+        for h,p in enumerate(sp):assert p!=S[i] or dp[h]==D[m] or h and sp[h-1]==p,(hex(r),h,'starts past the mark')
+    return [(i,B[m],past.get(m,[])) for i,m in out]
+def classic_script(r,x,T,moved):
+    """the original's script of room r with the marks; the text tables have moved"""
+    add=marks(r,x);assert len({i for i,_,_ in add})==len(add);ev=snes_event(r);_,_,c0,at0=parse(ev,snes_len);q=sorted(at0)
+    if add:ev=effects.splice(ev,[(i,i,[z]) for i,z,_ in add])
+    ev=bytearray(ev)
+    for i,z,loops in add:
+        for p in loops:                                             # its jump, now a mark's length too far
+            k=1+p+sum(len(y) for j,y,_ in add if q[j]<=p)+at0[p]-1;assert ev[k-at0[p]+1]==c0[p] and p>=q[i]==target(c0,p,at0[p]);ev[k]-=len(z)
+    _,_,c,at=parse(bytes(ev),snes_len)
+    for p in at:
+        if c[p]==0xb8:ev[1+p+1:1+p+4]=T.dlg[moved[bytes(c[p+1:p+4])]]
+    return bytes(ev),len(add)
 def twins(r):
     """{position in the DS script: the original's bytes} for memory commands (48-4E) that both editions of room r have: the DS names memory
     by areas, and one area can stand for different addresses of the SNES"""
@@ -94,26 +135,6 @@ def twins(r):
             x,y=sc[a:a+sa[a]],dc[b:b+da[b]]
             if 0x48<=x[0]<=0x4e and x[4:]==y[3:] and x[1]==(x[1]&0xff):out[b]=x
     return out
-def wipes(r,T):
-    """The sweeping wipes at the original's memories and dreams (E8 BA, FF 92-95): the DS kept the sound and lost the picture. {position: SNES bytes}"""
-    try:_,_,sc,sa=parse(snes_event(r),snes_len)
-    except Exception:return {}
-    _,_,dc,da=parse(ds_event(event_id(r)),ds_len);S,D=sorted(sa),sorted(da);out={};move=range(0xdc,0xe2);at=lambda c,a,L,k:c[L[k]:L[k]+a[L[k]]]
-    todo=[k for k,p in enumerate(S) if sc[p]==0xff and 0x92<=sc[p+1]<=0x95];sounds=[m for m,p in enumerate(D) if dc[p:p+2]==b'\xe8\xba']
-    known=twins(r) if todo else {};used=set();conv=lambda p:out.get(p) or known.get(p) or T(dc[p:p+da[p]])
-    for k in todo:
-        g=next(g for g in range(3) if at(sc,sa,S,k-1-g)==b'\xe8\xba');x=sc[S[k+1]];fx=sc[S[k]:S[k]+2]              # up to two commands stand between the sound and the wipe
-        ok=lambda m:m not in used and all(dc[D[m+1+h]]==sc[S[k-g+h]] for h in range(g)) and (dc[D[m+g+1]]==x or dc[D[m+g+1]] in move and x in move)
-        m=next((m for m in sounds if ok(m)),None)
-        if m is not None:used.add(m);p,n=D[m+g],m+g+1;out[p]=conv(p)+fx
-        else:                                                   # the DS lost the sound as well (rooms 1B6, 1B8): both before the command that follows
-            n=[m for m in range(len(D)-1) if at(dc,da,D,m)[:4]==at(sc,sa,S,k+1)[:4] and dc[D[m+1]]==sc[S[k+2]]];assert len(n)==1,(hex(r),n);n=n[0];out[D[n]]=b'\xe8\xba'+fx+conv(D[n])
-        for h in range(3):                                      # the way out: the original's kind, without a fade after the wipe
-            a,b=S[k+1+h],D[n+h]
-            if sc[a]!=dc[b] and not(sc[a] in move and dc[b] in move):break
-            if sc[a] in move and sc[a]!=dc[b]:
-                q=bytearray(conv(b));i=len(q)-5;assert q[i]==dc[b],(hex(r),q.hex());q[i]=sc[a];out[b]=bytes(q);break
-    return out
 def install(rom,T,extra=()):
     """puts the texts and scripts in; returns what is left of the space"""
     R,old=old_ranges(T);SNES_TABLES.update({k:bytes(T.dlg[k]) for k in range(26)});ask=asked();moved={v:k for k,v in T.dlg.items() if k<26};sp=Space(rom);sp.free(R);room=sp.left();sp.r+=[list(x) for x in extra];lost=collections.Counter();tables={k:table(k,old,T,lost,ask) for k in range(26)};used=0
@@ -125,22 +146,22 @@ def install(rom,T,extra=()):
             h+=(seen[z]&0xffff).to_bytes(2,'little')
         rom[a:a+len(h)]=h;T.dlg[k]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');used+=p-a
     print('lines of the original',len(ask),'| lines of the DS',sum(1 for k in range(26) for i,z in enumerate(tables[k]) if z and (k,i) not in ask));print('story texts',used,'bytes, signs without a match',dict(lost));miss=collections.Counter();n=same=size=0;done={};renumber,T.enemy=T.enemy,None                  # the new enemies' numbers only hold in the DS's rooms
+    marked={}
     for r in ROOMS:
         i=event_id(r)
         if i in done:continue
-        T.room=r
-        if r in KEEP:
-            x=bytearray(snes_event(r));_,_,c,at=parse(bytes(x));m=[]
-            for p in at:
-                if c[p]==0xb8:x[1+p+1:1+p+4]=T.dlg[moved[bytes(c[p+1:p+4])]]          # its text table has moved
-            x=bytes(x)
-        else:x,m=assemble(ds_event(i),T,known={**(twins(r) or {}),**watch(i,ds_event(i)),**wipes(r,T)})
+        T.room=r;x,m=(snes_event(r),[]) if r==0 else assemble(ds_event(i),T,known={**twins(r),**watch(i,ds_event(i))} if r in ADDED else None)      # room 0 starts the game up: the DS's script for it belongs to the DS's own menus
         for q in m:miss[str(q[2])]+=1
-        x=share.fit(x)                                                  # the End of Time is longer than the SNES's script memory
-        x=camera.snes(x,[(tuple(SNES[0x360000+14*q+10:0x360000+14*q+14]),()) for q in ROOMS if event_id(q)==i],snes_event(r),r)      # the picture's place: the SNES's, not the DS's
-        x=effects.snes(x,snes_event(r),r);assert not effects.over(x),(hex(r),effects.over(x))                  # and its colours, light and pieces of the map
-        z=pack(x);a=sp.put(z);assert a is not None,('no room for script',hex(i));done[i]=a;rom[0x3cf9f0+3*i:0x3cf9f3+3*i]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');n+=1;size+=len(z);same+=x==snes_event(r)
+        if r in ADDED:
+            x=share.fit(x)                                              # the End of Time is longer than the SNES's script memory
+            x=camera.snes(x,[(tuple(SNES[0x360000+14*q+10:0x360000+14*q+14]),()) for q in ROOMS if event_id(q)==i],snes_event(r),r)      # the picture's place: the SNES's, not the DS's
+            x=effects.snes(x,snes_event(r),r)                           # and its colours, light and pieces of the map
+        else:
+            x,k=classic_script(r,x,T,moved)
+            if k:marked[f'{r:03X}']=k
+        assert not effects.over(x),(hex(r),effects.over(x))
+        z=pack(x);a=sp.put(z);assert a is not None,('no room for script',hex(i));done[i]=a;rom[0x3cf9f0+3*i:0x3cf9f3+3*i]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');n+=1;size+=len(z);same+=r not in ADDED
     T.enemy=renumber;T.room=None;assert not miss,dict(miss)
-    print('room scripts',n,'packed',size,'bytes; the same as the original',same,'; commands without a rule',dict(miss),'| old space',room,'left of all',sp.left());return sp.r
+    print('room scripts',n,'packed',size,'bytes; the original\'s own',same,', marks put in',marked,'; the DS\'s with new things',[f'{r:03X}' for r in sorted(ADDED)],'; commands without a rule',dict(miss),'| old space',room,'left of all',sp.left());return sp.r
 if __name__=='__main__':
     T=learned();rom=bytearray(SNES)+bytes([255])*0x400000;r=install(rom,T,[(b<<16,(b+1)<<16) for b in range(0x72,0x7a)]);print("left per stretch",sorted((b-a for a,b in r),reverse=True)[:20],"of the new banks used",sum(0x10000-(b-a) for a,b in r if a>=0x720000))

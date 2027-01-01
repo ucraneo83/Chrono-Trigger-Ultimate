@@ -16,7 +16,7 @@ for r in [*ROOMS,*range(512,669)]:
     if r<512:
         n+=1
         for a,b,X,Y,p in effects.groups(x,snes_event(r)):
-            if effects.screen(X,Y) and (r,p) not in effects.LEAVE or (r,p) in effects.TOO:other.append((f'{r:X}',[z.hex(' ') for z in X],[z.hex(' ') for z in Y]))
+            if effects.screen(X,Y):other.append((f'{r:X}',[z.hex(' ') for z in X],[z.hex(' ') for z in Y]))
 check(not over,f'colours: {len(seen)} scripts, none runs past the 256th {len(over)} {over[:4]}');check(not other,f'{n} scripts of the original: picture, colours, light and sounds are its own {len(other)} {other[:3]}')
 songs=[]
 for r in [*ROOMS,*range(512,669)]:

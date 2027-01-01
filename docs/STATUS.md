@@ -1,8 +1,19 @@
-# Status (2026-12-31)
+# Status (2027-01-01)
 
+**Build 11 (2027-01-01): ROM CRC32 D0C0E042.**
+
+Full test on a second machine on this ROM (2027-01-01, commit 9fda661): 78 of 80 tests; story 152 steps, scenes 230, no line GEAR, BAG or PICTURE in the story. `quests` and `endings` stopped at three places through faults of the play script; mended and played on the same ROM (docs/PLAY.md, 00152). The story also passed on the maintainer's PC.
+
+New in build 11:
+- The original's rooms run the original's own scripts again, 484 of 488 byte for byte (`story.py`, `tests/t_old.py`); the DS's only in 00D, 00E, 1D0 and 1DD. This repairs the equipment on the Blackbird and at Cyrus's grave (docs/PLAY.md, 00148) and ends the cause of 00136.
+- World maps: the era's name in its place (`worlds.py`).
+- The play script looks at equipment and bag; skipped tests are counted by themselves (00151).
+Known and left: on Mesen nothing of build 11 has been played; the endings, the 230 fights of the new rooms and the Arena never were.
+
+## Build 10
 **Build 10 (2027-01-01): ROM CRC32 E7B48203.**
 
-Full test on a second machine on this ROM (2027-01-01, commit d6eabc0): 74 of 78 tests. The four others repaired or explained and passed on the same ROM on the maintainer's PC: `motherbrain` (docs/PLAY.md, 00143), `pitmoves` and `pitsounds` (the kit leaves out the recordings they read), `mapmenu` (passed there, too, when run alone). Story 152 steps, endings 17, scenes 230, optional steps 64; no line PICTURE or BAG. The optional steps are also being played on Mesen; that run is not finished.
+Full test on a second machine on this ROM (2027-01-01, commit d6eabc0): 74 of 78 tests. The four others repaired or explained and passed on the same ROM on the maintainer's PC: `motherbrain` (docs/PLAY.md, 00143), `pitmoves` and `pitsounds` (the kit leaves out the recordings they read), `mapmenu` (passed there, too, when run alone). Story 152 steps, endings 17, scenes 230, optional steps 64; no line PICTURE or BAG. The 64 optional steps were played on Mesen, too: 64 of 64 (docs/PLAY.md, 00147).
 
 New in build 10:
 - The item bag: colour orders of the DS in six rooms ran past the end of the colours in memory and into the bag (rooms 024, 05F, 14E, 18E, 18F, 19F; builds 2 to 9). The original's rooms have the original's colours, light and map pieces again (`effects.py`, `tests/t_effects.py`).
@@ -50,7 +61,7 @@ Decisions of the maintainer: SNES version first, a 3D version may follow; the SN
 - v0.32-v0.36 had lost the data of 17 DS items (an installer wrote into an old copy of the ROM); they are back. Quest items are saved bits shown as F9-FE (quest.asm).
 - 133 of the DS's 134 reachable rooms run with the DS's scripts, enemies, items, texts, colours, tile sets, piece tables and third layers (CONVERTER.md). Twenty copies of a test room (512-531) and 588, 590 are left out: nothing leads there.
 
-- The story: the DS's 479 room scripts replace the original's (story.py), with the original's lines (classic.py, `tests/t_classic.py`); the DS's lines only under numbers the original does not use. Room 0 (start-up) keeps its own script.
+- The story: the original's own room scripts and lines (story.py, classic.py, `tests/t_old.py`, `tests/t_classic.py`), with the DS's marks and, in four rooms, its new people and scenes; its lines under numbers the original does not use. Room 0 (start-up) keeps its own script.
 - World maps: the DS's exits, scripts and map changes (worlds.py). Ways in: Vortex 595 (1000 A.D.), 661 (2300 A.D.), 662 (12,000 B.C.); Sanctum 654 (600 A.D.), 653 (65,000,000 B.C.). Saved flags 7F01FA (scene pending) and 7F01FB (open), as on the DS.
 - The 87 treasure chests of the DS rooms (chests.py), the DS's three new shops (25-27); new equipment checked against the DS's tables.
 - Names of items, techs and enemies (names.py, names.asm, narrow.py): the SNES's, the DS's for what it added; lists draw them with narrow letters, eleven cells a name. Descriptions, enemy messages, battle results, places, chapters, eras, settings and chest messages are the original's (misc.py); the DS's for what it added, too wide ones in condensed letters (condensed.py).

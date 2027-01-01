@@ -1,5 +1,6 @@
 """The steps of the playthrough in story order (story.py runs them). Rooms, exits and objects as in docs/ROUTE.md and the scripts."""
-from story import step,quest
+import os
+from story import step,quest,KEEP
 from play import Stuck,exits
 @step
 def title(s):
@@ -92,7 +93,7 @@ def queen_free(s):
 def marle_back(s):
     """up to the Queen's room, where Marle comes back (21)"""
     s.leave(3);s.leave(0);s.leave(1);s.leave(2);s.settle();s.photo()
-    s.walk(lambda p,i:(p[0]>>8,p[1]>>8)==(42,47),what="to the Queen's room");s.settle();s.photo();s.need(0x21)
+    s.onto(41,46,0x21,"to the Queen's room");s.settle();s.photo();s.need(0x21)           # two marks on the steps, 40,46 and 41,46 (the DS's script, until build 10, began a step below)
 @step
 def home(s):
     """out of the castle, up the canyon, through the gate to the fair of 1000 A.D. (27)"""
@@ -279,6 +280,11 @@ def kitchen(s):
     """to the castle's kitchen for the soldiers' rations"""
     s.leave(0);s.visit(17,17);s.settle();s.leave(1);s.visit(17,12);s.settle();s.photo();s.leave(4);s.settle();s.photo()
     s.everybody()
+    for _ in range(8):                                                             # the cook walks about; only his answer sets the food going
+        if s.flag(0xa9,8):break
+        try:s.talk(10,until=lambda:s.flag(0xa9,8))
+        except Stuck as no:print(no);s.e.run(90)
+    if not s.flag(0xa9,8):s.stop('the cook was not spoken to')
 @step
 def rations(s):
     """the cook runs after them; the food to the bridge, over the bridge to Zombor (57, 5A)"""
@@ -369,13 +375,15 @@ def feast(s):
                 s.e.run(2,*([] if s.control() else ['A']));s.e.run(2);n+=1;free=free+1 if s.control() else 0
                 if n%200==0:s.photo()
                 if n>6000:s.stop('the drinking match does not end')
-    s.settle();s.photo()
+    s.stopif=lambda:s.room()==0x113 and s.w[0x12a]==0x79;s.settle();s.stopif=None;s.photo()      # Ayla snores (text 79, again and again) until somebody speaks to her
 @step
 def thieves(s):
     """Ayla comes along (78); after the footprints into the Forest Maze (7B)"""
+    s.stopif=lambda:s.room()==0x113 and s.w[0x12a]==0x79                           # he can walk while she snores
     for i in range(20):
         if s.reach(6):break
         s.settle()
+    s.stopif=None
     for i in range(200):                                                          # she snores without end: again and again, quickly
         if s.w[0x10210] or s.story()>=0x78:break
         s.e.run(4,'A',s.towards(6,0x260) or 'UP');s.e.run(4)
@@ -882,13 +890,17 @@ def lavos(s):
 @step
 def crono(s):
     """up to the machine: the Queen, then Lavos, against whom nobody wins here, and what Crono does (CB, CC); the party wakes in a village (CD)"""
-    s.until+=120000;s.strong=False
+    s.until+=120000;s.strong=False;bag=bytes(s.w[0x2400:0x2600])
     s.until_scene(lambda p,i:p[1]>>8==14,'up to the Queen');s.settle(6000);s.photo();print(s.state());s.strong=True
     s.onto(8,9,0xcb,'Crono, up to Lavos');s.settle(6000);s.photo();print(s.state(),s.people())
+    now=bytes(s.w[0x2400:0x2600]);lost=[(hex(i),bag[i],bag[i+256],now[i],now[i+256]) for i in range(256) if (bag[i],bag[i+256])!=(now[i],now[i+256]) and bag[i]!=0xe0]      # E0, the Ruby Knife, is used up there
+    if lost:s.stop(f'the item bag is not what it was before the fall of Zeal: {len(lost)} places, {lost[:6]}')
 @step
 def lastvillage(s):
     """the Last Village; the elder; Dalton takes the party and the Epoch (CF)"""
     s.until+=60000
+    if os.environ.get('PARTY'):s.w[0x2980:0x2983]=bytes(int(x) for x in os.environ['PARTY'].split(','))      # another party for this scene and the ones to come: 1 Marle, 2 Lucca, 3 Robo, 4 Frog, 5 Ayla
+    (KEEP/'worn.bin').write_bytes(b''.join(s.worn()))                                # what they wear before it is taken from them
     s.leave(0);s.settle();s.photo();s.visit(70,23);s.settle();s.photo();print(s.state(),s.people())
     s.talk(8,until=lambda:s.story()>=0xcf or s.room()!=0x1a8);s.settle(4000);s.photo();print(s.state(),s.people())
 @step
@@ -939,6 +951,8 @@ def belongings(s):
         if room==0x1bb:s.bump(7);s.settle();s.photo();s.press(55,21,'RIGHT',until=lambda:s.flag(a,bit))      # a machine stands guard on the ladder; the chest is opened from the side
         if not s.flag(a,bit):s.talk(k,until=lambda:s.flag(a,bit))
         s.settle();s.photo();print(s.state(),F());through(s,0x170)
+    was,now=(KEEP/'worn.bin').read_bytes(),b''.join(s.worn());print('  party',list(s.w[0x2980:0x2983]),'wears',now.hex(' ',4))
+    if was!=now:s.stop(f'not everybody has his own things back: before {was.hex(" ",4)}, now {now.hex(" ",4)}')
 @step
 def bag(s):
     """up the moving walkways for the bag, and back into the ducts"""
@@ -1558,7 +1572,7 @@ def claw(s):
         s.until_scene(lambda p,i:p[0]>>8<=9 and 21<=p[1]>>8<=23,'into the hole');s.e.run(60);s.settle(6000)
     s.photo();print('     fallen',s.state(),'D1 %02X'%s.w[0x101d1],flush=True)
     on(1,3,0,2,7,5)                                                               # C4, up, 128, the hall with the skulls (6D), C3, the lever
-    s.press(54,40,'UP');s.e.run(120);s.settle(6000);s.photo();print('     lever',s.state(),'D1 %02X'%s.w[0x101d1],flush=True)      # the floor under him gives way
+    s.go(54,40);s.e.run(6,'UP');s.e.tap('A',wait=8);s.e.run(240);s.settle(6000);s.photo();print('     lever',s.state(),'D1 %02X'%s.w[0x101d1],flush=True)      # the floor under him gives way
     on(1)
     s.press(51,21,'UP',until=lambda:s.w[0x10218]==1);s.settle();s.photo();on(10);shows(s,0xd2)
     s.until_scene(lambda p,i:p[1]>>8<=40,'to Rust Tyranno');s.settle(9000);s.photo();shows(s,0xd2);want(s,0xd2,0x40,'Rust Tyranno is still there')

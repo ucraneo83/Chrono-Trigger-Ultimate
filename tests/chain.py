@@ -29,12 +29,12 @@ def main(a):
             w=after(n)
             if w and w not in done and (w in todo or w in run):continue
             if w in stuck:todo.remove(n);stuck.append(n);print(time.strftime('%H:%M'),'NOT PLAYED',n,'begins from',w,flush=True);continue
-            todo.remove(n);f=open(KEEP/f'chain_{n.replace(":","_")}.log','w',encoding='utf-8');cmd=['tests/endings.py',n[4:]] if n[:4]=='end:' else ['tests/story.py',n,n]
+            todo.remove(n);f=open(KEEP/f'chain_{n.replace(":","_")}{"_try%d"%(tries[n]+1) if tries.get(n) else ""}.log','w',encoding='utf-8');cmd=['tests/endings.py',n[4:]] if n[:4]=='end:' else ['tests/story.py',n,n]
             run[n]=(subprocess.Popen([sys.executable,'-u',*cmd],cwd=R,stdout=f,stderr=subprocess.STDOUT,env=dict(os.environ,LATER=str(37*tries.get(n,0)),MOST='90000')),f,time.time())
         time.sleep(2)
         for n,(p,f,t) in list(run.items()):
             if p.poll() is None:continue
-            f.close();del run[n];o=Path(f.name).read_text(encoding='utf-8',errors='replace');bad=[l.strip() for l in o.splitlines() if re.match(r' *(PICTURE|BAG|FAIL|LOST)',l)]
+            f.close();del run[n];o=Path(f.name).read_text(encoding='utf-8',errors='replace');bad=[l.strip() for l in o.splitlines() if re.match(r' *(PICTURE|BAG|GEAR|FAIL|LOST)',l)]
             ok=p.returncode in(0,3,4) and not (n[:4]=='end:' and p.returncode);line=next((l for l in reversed(o.splitlines()) if l.startswith(('ok ','STUCK','PASS','FAIL'))),o[-200:])
             print(time.strftime('%H:%M'),n,'exit',p.returncode,line[:200],f'| {time.time()-t:.0f} s',flush=True);[print('     ',l[:260],flush=True) for l in bad]
             if ok:

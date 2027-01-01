@@ -1,17 +1,20 @@
 # Chrono Trigger - Ultimate: testing
 
-ROM `Chrono Trigger - Ultimate.sfc`, build 10, CRC32 **E7B48203** (2027-01-01).
+ROM `Chrono Trigger - Ultimate.sfc`, build 11, CRC32 **D0C0E042** (2027-01-01).
 
-**The item bag:** in builds 2 to 9 the scene after the Ocean Palace, when the kingdom of Zeal falls, damaged the item bag for good. Please put build 10 over your ROM before you get there. A save from before that scene is fine.
+**Equipment:** in builds 1 to 10 some heroes did not get their own things back on the Blackbird, where Dalton takes them (Robo; Marle or Lucca in front of the party; sometimes Frog), and Frog's accessory vanished at Cyrus's grave. Please put this build over your ROM before you get there. If your save has the damage already: give the hero other equipment in the menu, that puts it right. Lost things cannot be brought back.
+
+**The item bag:** in builds 2 to 9 the scene after the Ocean Palace, when the kingdom of Zeal falls, damaged the item bag for good. A save from before that scene is fine with this build.
 
 In builds 1 to 6 the Black Omen could not be entered, the Lost Sanctum could not be passed (its first ladder led nowhere), Lucca's mother could not be saved, and endings 1 (Beyond Time) and 3 (The Dream Project) stopped for good at "The End". Builds 1 to 4 could not be finished at all: they stopped in the cathedral of 600 A.D. (the organ) and in 2300 A.D. (the big computer). If you still have one of them, please play on with this one. Your save keeps working.
 
 ## Checked by script (Snes9x core)
-The full test (78 tests) ran on another machine on this very ROM: 74 passed. The other four were faults of the tests, not of the game: two need recordings that were not sent there, one had forgotten its first picture, and the play script did not press A in the scene with Atropos (see the last of the known gaps below). Put right, all four pass on the same ROM. In it, by script: all 152 steps of the story, 64 optional steps, 17 runs of the endings, and 230 scenes.
-- The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps; most of the pictures were also looked at by eye): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
+The full test (80 tests) ran on another machine on this very ROM: 78 passed, among them all 152 steps of the story in one go and the 230 scenes. The other two stopped at three places through faults of the play script, not of the game (the cave with the Rainbow Shell, the King's trial, ending 3); mended, these three were played to their end here on the same ROM. With them: all 64 optional steps and all 17 runs of the endings.
+- The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps; its pictures were looked at by eye for earlier builds, for this one only some of them): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
 - Commands that copy pieces of a map: every one takes the right piece (seven rooms were wrong until build 5).
 - The script: at 5,663 places where the original's scenes show a line, it is the SNES game's own, letter by letter; so are 540 names of items, techs and enemies, the descriptions, messages, places and chapters. The texts the DS version added were compared with the DS's: names, words, width of the lines, centred lines, signs like *sigh*.
-- The item bag stays the same, byte for byte, through the scene that used to damage it, and was looked at after every scene of the story.
+- The item bag is the same, byte for byte, before and after the scene that used to damage it (but for the Ruby Knife, which the story uses up there). What all seven heroes wear is the same before and after the Blackbird, with two different parties; it and the bag were looked at after every scene.
+- 484 of the 488 old rooms run the SNES game's own scripts, byte for byte, 14 of them with a mark for the endings or the Arena.
 - The DS version's four new songs: all 11,613 notes begin with the DS's; speed, octaves, loudness and places left and right were compared with recordings of the DS game.
 - The tiles of both picture layers of 132 new rooms, as they lie in the SNES's video memory, against the DS's files.
 - All 79 scenes that lead to a world map, beside the original game.
@@ -40,13 +43,13 @@ The full test (78 tests) ran on another machine on this very ROM: 74 passed. The
 ## Not checked yet
 - How hard the fights of the new places are: the script's party cannot lose there (it is given hit points, and three late weapons in the Vortex).
 - New scenes without a fight: those on the way through the Lost Sanctum and the Vortex were played; the others were only loaded and looked at.
-- The whole game on another emulator than Snes9x, and a real console. In Mesen: the whole story was played there by script, 152 steps from New Game to Crono's return, on the candidate just before this ROM, and the scenes repaired since then (the ruined dome, Death Peak, the lift of the Ocean Palace) on this one. Also there: the 132 new rooms, which look the same, the opening film, the Arena and the Extras from the file screen, the new entrances on the world maps, saving and loading, the new equipment, the six enemies that behave as on the DS, the equipment and tech lists.
+- The whole game on another emulator than Snes9x, and a real console. On Mesen, by script: the story (152 steps) on the candidate before build 9, the 64 optional steps on build 10; nothing of build 11. The endings, the fights of the new rooms and the Arena's fights were never played there. With older builds also looked at there: the 132 new rooms, the opening film, the Arena and the Extras from the file screen, the new entrances on the world maps, saving and loading, the new equipment, the equipment and tech lists.
 
 ## Please play-test
 On Android or the Steam Deck, in RetroArch with the Snes9x core (see the README). Please say which device you used.
 
-1. The songs of the Extras and of the DS version's staff roll: are they the same pieces as on the DS?
-2. World maps after the main menu: is anything beside the names of places?
+1. The Blackbird and Cyrus's grave: has everybody his own equipment afterwards?
+2. Scenes of the original game: does one look, sound or go on differently from the SNES game you know?
 3. The story from the End of Time on: Death Peak, the side quests, the Black Omen, the last battle. If anything stops, please send the place and a save.
 4. A New Game: the texts (lines cut off, wrong speaker), the menus, shops, the first battles.
 5. The Lost Sanctum when the story opens it: ladders, exits, chests, the two eras.

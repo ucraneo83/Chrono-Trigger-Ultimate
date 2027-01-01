@@ -44,9 +44,9 @@ PLAYING
   Films: put the .msu file and the ten .pcm files into the same folder as
   the ROM and change no name.
   Mesen: the menus, all new rooms, saving, fights and the opening film were
-  tried there and look the same. The whole story was played there by script
-  on the ROM just before this one, and the scenes repaired since then on
-  this one.
+  tried there with older builds and looked the same. The story was played
+  there by script on the ROM before build 9, the optional content on build
+  10. Build 11 has not been played there.
   Other emulators and MSU-1 cartridges have not been tried: please say
   which one you use.
 
@@ -63,7 +63,31 @@ PATCH
   Made for the original "Chrono Trigger (USA)", 4 MB without a header,
   CRC32 2D206BF7. The result has the CRC32 of the newest build below.
 
+AFTER A NEW BUILD
+  Load the game's own save (the save point or the map). Do not load a state
+  the emulator kept with an older build: the room then runs half with the
+  old and half with the new ROM, with wrong sentences or colours.
+
 BUILDS (newest first; CRC32 of the ROM)
+  11  D0C0E042  2027-01-01  IMPORTANT, equipment: in builds 1 to 10 some heroes did
+                            not get their own things back on the Blackbird,
+                            where Dalton takes them: Robo lost his helmet and
+                            armor, Marle in front her armor, Lucca in front
+                            helmet and armor, with Robo in front Frog could
+                            get Ayla's. At Cyrus's grave Frog's accessory
+                            vanished. Both repaired.
+                            A save that has the damage already: give the hero
+                            other equipment in the menu, that puts it right.
+                            Lost things cannot be brought back; for a rare
+                            one go back to an earlier save.
+                            The cause is gone, too: the old rooms run the
+                            SNES game's own scripts again, not the DS
+                            version's, but for four rooms where the DS added
+                            people or scenes. Back with them: some colours
+                            and sounds, and half of what Atropos's ribbon
+                            gives Robo.
+                            World maps: the era's name stands where the SNES
+                            game has it. Saves go on working.
   10  E7B48203  2027-01-01  IMPORTANT, the item bag: in builds 2 to 9 the scene
                             after the Ocean Palace, when Zeal falls, damaged
                             the bag: many items were lost, wrong ones came.

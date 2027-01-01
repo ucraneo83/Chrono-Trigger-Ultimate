@@ -68,6 +68,19 @@ def script(n,used):
         elif c==5:
             r=z[p+1]|z[p+2]<<8;r=alias(r,used) if 0x200<=r<0x3f0 else r&0x1ff;o[p:p+6]=bytes([5,r&255,r>>8|z[p+3]<<1,z[p+4],z[p+5],0x52])
     return bytes(o)
+def classic(n,x):
+    """script x of map n with the original's numbers wherever a command stands in both and only its numbers differ: where the era's name stands (2C 08 00 C0 00; the DS has it 24 dots higher, its screen is lower), pauses, speeds.
+    What the DS added stays"""
+    import difflib
+    s=script_blob(n);f,g=flow(s,starts(n,True))[0],flow(x,starts(n,False))[0];S,X=sorted(f),sorted(g);o=bytearray(x);moved=[];near=lambda c:0x1b<=c<=0x27 or c in(0x3d,0x4c,0x4d);far=(0x1a,0x36,8,9,0x43,0x34,0x35,5)
+    key=lambda z:z[:-1] if near(z[0]) else z[:1] if z[0] in far else z
+    for t,i,j,k,l in difflib.SequenceMatcher(None,[key(s[p:p+f[p]]) for p in S],[key(x[p:p+g[p]]) for p in X],autojunk=False).get_opcodes():
+        if t!='replace' or j-i!=l-k:continue
+        for a,b in zip(S[i:j],X[k:l]):
+            if s[a]==x[b] and f[a]==g[b] and not near(s[a]) and s[a] not in far:o[b:b+g[b]]=s[a:a+f[a]];moved.append(f'{x[b:b+g[b]].hex(" ")} -> {s[a:a+f[a]].hex(" ")}')
+    for b in X:
+        if x[b:b+5]==b'\x2c\x08\x00\xa8\x00':o[b+3]=0xc0                                    # in the DS's new scenes, too
+    print(f'world map {n}: the original\'s numbers again:',', '.join(moved));return bytes(o)
 def exits(n,used):
     """the DS's exits and triggers in the SNES's format"""
     z=dsfile('EventTable',n);E,A,B,P=tables(z,8);o=bytearray([len(E)])
@@ -108,7 +121,9 @@ def install(rom,store,p24,free):
     """puts the seven world maps' exits, scripts and maps in; returns the DS rooms the spare numbers stand for"""
     used=[];done=[];work=[]
     for n in range(7):
-        for slot,table,z in ((0x15,0x6ffc0,exits(n,used)),(0x16,0x6ffe0,script(n,used)),(0x11,0x6ff20,world_map(n)[1])):
+        way,act,land=exits(n,used),classic(n,script(n,used)),world_map(n)[1]
+        if way==exits_blob(n):act=script_blob(n);assert land==snes_part(n,0x11,0x6ff20)      # the DS added nothing to the maps 4 and 5
+        for slot,table,z in ((0x15,0x6ffc0,way),(0x16,0x6ffe0,act),(0x11,0x6ff20,land)):
             i=SNES[descriptor(n)+slot];old=snes_part(n,slot,table)
             if old==z or (slot,i) in done:continue
             a=int.from_bytes(SNES[table+3*i:table+3*i+3],'little')&0x3fffff;assert rom[a:a+16]==SNES[a:a+16];free(a);done.append((slot,i));work.append((table+3*i,z))

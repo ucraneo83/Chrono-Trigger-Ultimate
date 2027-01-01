@@ -2,7 +2,7 @@
 
 Works on Windows and on Linux. --jobs runs that many tests side by side (leave it at 1 on a busy machine), --slow stretches the time limits.
 Summary in work/regress.txt, full output of each test in work/regress/<name>.log. The exit code is 0 only when every test passed.
-A test is good when it ends with exit code 0 and prints no line that begins with FAIL. The ROM must be the same at the end as at the start."""
+A test is good when it ends with exit code 0 and prints no line that begins with FAIL; one that prints SKIP is counted by itself. The ROM must be the same at the end as at the start."""
 import argparse,hashlib,os,shutil,subprocess,sys,time
 from pathlib import Path
 R=Path(__file__).resolve().parents[1];OUT=R/'work'/'regress';WIN=sys.platform=='win32'
@@ -12,7 +12,7 @@ SMALL='lying worlds title eot columns hall hall2 ngplus ending save battle exit 
 
 class Job:
     def __init__(s,name,args,minutes=5,locks=(),after=()):
-        s.name=name;s.args=[str(a) for a in args];s.minutes=minutes;s.locks=set(locks);s.after=set(after);s.p=None;s.good=None
+        s.name=name;s.args=[str(a) for a in args];s.minutes=minutes;s.locks=set(locks);s.after=set(after);s.p=None;s.good=None;s.left=False
 
 def jobs(story):
     rooms=sorted({int(a.split(':')[0]) for a in (R/'work'/'entall.txt').read_text().split()});T=lambda n:f'tests/t_{n}.py'
@@ -23,12 +23,12 @@ def jobs(story):
     J+=[Job('walk',[T('walk')],15),Job('mapscenes',[T('mapscenes')],25)]
     J+=[Job(n,[T(n)],10) for n in SMALL]
     J+=[Job('lists',[T('lists')],10,['control']),Job('original',[T('original'),'build/rooms.sfc',1,12,40,200,240,80,97,127,169,244,246],15,['control']),Job('shields',[T('shields')],25,['control'])]      # these write work/control.sfc
-    J+=[Job('extras',[T('extras'),'compare','build/rooms.sfc',3,16]),Job('all',[T('all')],10),Job('pieces',[T('pieces')],10),Job('truth',[T('truth')],10),Job('layers',[T('layers')],10),Job('mapmenu',[T('mapmenu')],10),Job('classic',[T('classic')])]
+    J+=[Job('extras',[T('extras'),'compare','build/rooms.sfc',3,16]),Job('all',[T('all')],10),Job('pieces',[T('pieces')],10),Job('truth',[T('truth')],10),Job('layers',[T('layers')],10),Job('mapmenu',[T('mapmenu')],10,after=['story']),Job('classic',[T('classic')])]
     if (R/'toolchain'/'asar').exists():J+=[Job('enemies',['src/dsport/build_rooms.py','build/tree/Native36.sfc','build/enemies.sfc','--arena'],10)]
     J+=[Job('arena',[T('arena'),0,80],15,after=['enemies'])]
     J+=[Job('foes',[T('foes'),*[r for r in rooms if r>531 and r not in NOFIGHT]],25)]
     J+=[Job(f'rooms{i+1}',[T('rooms'),166*i,166*i+166],10) for i in range(3)]                   # all rooms up to 1EF
-    J+=[Job('films',[T('films')],10,['msu']),Job('story',['tests/story.py',*(story or ['all'])],240,['msu'],['films'])]                                # both use build/msu
+    J+=[Job('films',[T('films')],10,['msu']),Job('filmsync',[T('filmsync')],5,['msu'],['films']),Job('old',[T('old')],3),Job('story',['tests/story.py',*(story or ['all'])],240,['msu'],['films'])]                                # both use build/msu
     J+=[Job('endings',['tests/endings.py'],150,['msu'],['story'])]                    # from the states the story chain has left: twelve endings, two of them in both forms
     J+=[Job('quests',['tests/story.py',*quests()],300,['msu'],['story'])]              # the optional content: Black Omen, side quests, Lost Sanctum, Vortex, Fair, ending 13
     J+=[Job('fightbook',[T('fightbook')],2,after=['quests'])]                         # a list: which rooms' fights were fought in all this
@@ -41,14 +41,14 @@ def quests():
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 def judge(j,code):
     t=(OUT/f'{j.name}.log').read_text(encoding='utf-8',errors='replace').splitlines();fail=sum(l.lstrip().startswith('FAIL') for l in t);n=lambda w:sum(l.startswith(w) for l in t)
-    j.good=code==0 and not fail;more=f'FAIL lines {fail}, PASS lines {sum("PASS" in l for l in t)}'
+    j.good=code==0 and not fail;j.left=j.good and any(l.startswith('SKIP') for l in t);more=f'FAIL lines {fail}, PASS lines {sum("PASS" in l for l in t)}'
     if j.name=='story':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='quests':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='endings':more=f'complete {sum("mark: all there" in l for l in t)}, '+(next((l[:200] for l in t if l.startswith(('PASS','FAIL'))),'no result'))
-    seen=sum('PICTURE:' in l or 'BAG:' in l for l in t)
-    if j.name in('story','quests','endings') and seen:j.good=False;more+=f', the party out of the picture {seen} times'
+    seen=sum(any(k in l for k in('PICTURE:','BAG:','GEAR:')) for l in t)
+    if j.name in('story','quests','endings') and seen:j.good=False;more+=f', a line PICTURE, BAG or GEAR {seen} times'
     if j.name=='scenes':more=f'ok {n("ok")}, stuck {n("STUCK")}, not reached {n("none")}'
-    return f'{"ok" if j.good else "BAD"} {j.name} exit {code}, {more}, {time.time()-j.t0:.0f} s'
+    return f'{"SKIPPED" if j.left else "ok" if j.good else "BAD"} {j.name} exit {code}, {more}, {time.time()-j.t0:.0f} s'
 
 def main():
     a=argparse.ArgumentParser();a.add_argument('--jobs',type=int,default=1);a.add_argument('--slow',type=float,default=1)
@@ -75,5 +75,5 @@ def main():
             if code is None and time.time()-j.t0>60*j.minutes*a.slow:j.p.kill();j.p.wait();code='stopped, too long'
             if code is not None:j.f.close();run.remove(j);ready.add(j.name);say(judge(j,code))
     end=sha(ROM);bad=[j.name for j in J if not j.good];say(f'ROM {end} end {time.strftime("%H:%M")}'+('' if end==start else ' BAD: the ROM changed during the run'))
-    say(f'{len(J)-len(bad)} of {len(J)} passed'+(', BAD: '+' '.join(bad) if bad else ''));log.close();return 1 if bad or end!=start else 0
+    left=[j.name for j in J if j.left];say(f'{len(J)-len(bad)-len(left)} of {len(J)} passed'+(', skipped (something they need is not here): '+' '.join(left) if left else '')+(', BAD: '+' '.join(bad) if bad else ''));log.close();return 1 if bad or end!=start else 0
 if __name__=='__main__':sys.exit(main())

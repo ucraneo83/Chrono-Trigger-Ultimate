@@ -10,7 +10,7 @@ def kept(name):
     if MESEN or p.exists() or not (KIT/(name+'.state')).exists():return p
     print('   from the kit:',name,flush=True);return KIT/(name+'.state')
 class Story(Play):
-    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.unseen=0;s.torn=set();s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
+    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.unseen=0;s.torn=set();s.odd=set();s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
     def fresh(s):
         """a step begins with the player's settings as they are at the start, whatever the step before it has left (one that got stuck may leave anything): in a chain as when it is played alone"""
         s.strong=True;s.pick=0;s.nudge=s.shy=s.haste=s.once=s.trying=s.rock=False;s.stopif=s.aim=s.plan=None;s.first='attack';s.patience=80;s.never={};s.tried=set()
@@ -57,19 +57,36 @@ class Story(Play):
         """is the item bag whole? In a sound one every item has a number and every number an item. Until build 9 a fade of colours ran into it (the fall of Zeal), and every step here passed"""
         w=s.w;odd=sum(bool(w[0x2400+i])!=bool(w[0x2500+i]) or w[0x2500+i]>99 for i in range(256))
         if odd>2 and s.name not in s.torn:s.torn.add(s.name);print(f'   BAG: {s.name}, room {s.room():X}, {odd} places of the item bag are not in order',flush=True)
+    def answers(s):
+        """does the leader go where the pad points (tried out, then everything is put back)? The original leaves the controls on in some of its scenes, and nobody can do anything with them"""
+        if not s.w[0x1a81+s.leader()]&1:return False                                 # nobody sees him: a scene without the party
+        b=s.e.save();ok=False;s.e.run(8);q=s.pos();s.e.load(b)                     # where he is without the pad: the ground may carry him
+        for d,k,v in (('DOWN',1,1),('UP',1,-1),('LEFT',0,-1),('RIGHT',0,1)):
+            s.e.run(8,d);ok=(s.pos()[k]-q[k])*v>0;s.e.load(b)
+            if ok:break
+        s.e.run(1);return ok
+    def worn(s):
+        """what each of the seven wears: helmet, armor, weapon, accessory"""
+        return [bytes(s.w[0x2627+0x50*k:0x262b+0x50*k]) for k in range(7)]
+    def gear(s):
+        """is everything worn in its place? Until build 10 heroes came back from the Blackbird with a weapon's number for an armor or without their own things, and every step here passed"""
+        KIND=(lambda v:0x7b<=v<=0x93 or v in(0xec,0xed),lambda v:0x5a<=v<=0x7a or 0xe8<=v<=0xeb,lambda v:v<0x5a,lambda v:0x94<=v<=0xbb or 0xee<=v<=0xf3)
+        for k,q in enumerate(s.worn()):
+            for n,ok,v in zip(('helmet','armor','weapon','accessory'),KIND,q):
+                if any(q) and not ok(v) and (k,n,v) not in s.odd:s.odd.add((k,n,v));print(f'   GEAR: {s.name}, room {s.room():X}, hero {k} wears number {v:02X} as {n}',flush=True)
     def settle(s,limit=1500,answer=None):
         """texts and scenes to their end, fights won, until the player has the controls again"""
-        n=quiet=mute=0;r=s.room()
+        n=quiet=mute=0;r=s.room();busy=False                                        # busy: something happened; then the scene may go on after a pause, though the controls are on (the original's 16F)
         while n<limit:
             if s.stopif and s.stopif():return
             if s.e.frame>s.until+8000:raise Stuck(f'scene without end at {s.cell()} in room {s.room():X}, 11F {s.w[0x11f]:02X} 126 {s.w[0x126]:02X} 136 {s.w[0x136]:02X} 159 {s.w[0x159]:02X}')
-            if s.room()!=r:s.enter_wait();r=s.room();s.photo()
-            if s.fight():s.photo();s.win();s.photo();continue
+            if s.room()!=r:s.enter_wait();r=s.room();busy=True;s.photo()
+            if s.fight():busy=True;s.photo();s.win();s.photo();continue
             if s.control():
                 quiet+=1
-                if quiet>3:s.bag();return s.framed()
-                s.e.run(4);n+=1;continue
-            quiet=0
+                if quiet>(8 if busy else 3) and (quiet>80 or s.answers()):s.bag();s.gear();return s.framed()
+                s.e.run(4 if quiet<4 else 12);n+=1;continue
+            quiet=0;busy=True
             if s.look():
                 for _ in range(s.pick):s.e.tap('DOWN',wait=6)                       # pick: which answer, 0 the first; no effect where there is no question
                 s.e.tap('A',wait=8)
@@ -145,6 +162,7 @@ def main(a):
     if stuck:print('FAIL steps that got stuck (the run went on from the kit):',stuck)
     if s.unseen:print('FAIL the player did not see whom he leads:',s.unseen,'times (lines PICTURE)')
     if s.torn:print('FAIL the item bag was damaged in',*sorted(s.torn),'(lines BAG)')
-    return 1 if stuck else 4 if s.torn else 3 if s.unseen else 0
+    if s.odd:print('FAIL heroes wear what does not belong there:',sorted(s.odd),'(lines GEAR)')
+    return 1 if stuck else 4 if s.torn or s.odd else 3 if s.unseen else 0
 if __name__=='__main__':
     sys.exit(main(sys.argv[1:]))

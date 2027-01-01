@@ -91,6 +91,9 @@ def dream(s):
                 if r==0x155 and not s.w[0x1020c]:s.talk(8,until=lambda:s.w[0x1020c]);s.e.run(60);s.photo()      # the lever opens the gate to the upper half
                 speak(s,k,lambda:v(0x78)>>bit&1 or s.room()!=r)
                 s.settle();s.photo();print('   talked in',f'{r:X}','78 =',f'{v(0x78):02X}',flush=True)
+            for _ in range(20):                                                     # who was spoken to leaves by the same door and stands in it for a moment (152)
+                if s.room()!=r or inreach(s)[1]:break
+                s.e.run(30)
             if s.room()==r:through(s,0x17b)
             continue
         left=[q for q in WHO if q!=0x17b and not v(0x78)>>WHO[q][0]&1]

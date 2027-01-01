@@ -50,6 +50,18 @@ same('tech descriptions',0xc3a09,121);same('enemy messages',0xccbc9,227);same('c
 tab=(rom[0x25681]<<16|w(rom,0x2567b))&0x3fffff                                 # as the map reads it: ldx #table, lda #bank
 e=[i for i in range(112) if i not in(91,92) and text(rom,(tab&~0xffff)|w(rom,tab+2*i))!=classic.place(i)];check(not e,'names of places on the maps',len(e),e[:10]);check(all(text(rom,(tab&~0xffff)|w(rom,tab+2*i)) for i in(91,92)),'and the two the DS added')
 check(rom[0x1eff00:0x1f0000]==SNES[0x1eff00:0x1f0000],'messages of treasure chests')
+def find(L):
+    """where the ROM keeps a table of texts that stand in one bank: the place of two of them, then the table whose entries point there"""
+    import re
+    ks=sorted(L,key=lambda k:-len(L[k]))[:2];at=[[m.start() for m in re.finditer(re.escape(dialog.pack(L[k])+b'\0'),rom)] for k in ks]
+    for a in at[0]:
+        for b in at[1]:
+            if a>>16==b>>16:
+                for m in re.finditer(re.escape((a&0xffff).to_bytes(2,'little')),rom[a&~0xffff:(a|0xffff)+1]):
+                    tab=(a&~0xffff)+m.start()-2*ks[0]
+                    if tab>=a&~0xffff and w(rom,tab+2*ks[1])==b&0xffff:return tab
+for t,L in (('descriptions of items',{n:classic.plain(0xc0000|w(SNES,0xc2eb1+2*n)) for n in classic.items()}),('messages after a fight',{i:classic.plain(0xe0000|classic.word(0xeef11+2*i)) for i in range(14)})):
+    a=find(L);e=[k for k,z in L.items() if a is None or text(rom,(a&~0xffff)|w(rom,a+2*k))!=z];check(a is not None and not e,f'{len(L)} {t}',len(e),e[:10])
 # 6.
 hit=[]
 for f in dialog.FILE.values():
