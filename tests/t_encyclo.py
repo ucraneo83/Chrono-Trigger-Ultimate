@@ -46,7 +46,7 @@ for n in (*range(0x1133,0x1339),*range(0x134d,0x13c1),*range(0x13cf,0x161a)):
     p=row(n)
     if any(p[y] and len(p[y])>3 and p[y]==p[y+1] for y in range(27)) or any('ummy' in x for x in p):off.append(hex(n))
 check(not off,'no page has a line twice or the word Dummy',off)
-by={name(c):' '.join(row(0x1236+k)[5:25]) for k,c in enumerate(Q)};check('Snail Stop' in by['Spiced Jerky'] and 'Wonder Rock' in by['Lumicite Shard'] and 'Lost Sanctum' in by['Golden Sand'] and 'End of Time' in by['Gate Key']+by['Pendant']+by['Chrono Trigger']+by['Jetbike Key']+by['Seed'],'key items stand with their own places')
+by={name(c):' '.join(row(0x1236+k)[5:25]) for k,c in enumerate(Q)};check('Snail Stop' in by['Jerky'] and 'Wonder Rock' in by['Lumicite Shard'] and 'Lost Sanctum' in by['Golden Sand'] and 'End of Time' in by['GateKey']+by['Pendant']+by['C.Trigger']+by['BikeKey']+by['Seed'],'key items stand with their own places')
 foe=[row(0x1140+k) for k in range(246)];check([k for k in range(246) if foe[k][6].endswith('BOSS')]==[*range(158,246)] and sum('???' in x for x in foe[225][6:20])==8,'bosses are marked, Lavos keeps his values to himself',foe[225][6])
 # ---- in the game
 e=Emu(R/(A[0] if A else 'build/rooms.sfc'),R/'work'/'extrasee.srm');w=e.w;S=(C.c_ubyte*0x20000).from_address(e.D.retro_get_memory_data(0));M=0x1fe00;W=lambda a:w[a]|w[a+1]<<8
@@ -59,7 +59,7 @@ def home():
     for _ in range(8):
         if W(0)==0:break
         e.tap('B',wait=24)
-e.run(410);e.tap('START');e.run(170);setall(0xff);e.tap('X',wait=60);seen=[]
+e.run(410);e.tap('START');e.run(170);setall(0xff);e.tap('X',wait=150);seen=[]
 for i in range(9):e.keep();seen.append(W(2));e.tap('DOWN',wait=24)
 check(seen==list(range(9)) and W(2)==0,'nine lines in the first menu',seen,W(2));e.contact('encyclo_menu',5)
 e.tap('UP',wait=24);e.tap('A',wait=30);check(W(0)==0x14,'Personal Data opens');e.keep();home();check(W(2)==8,'B leads back to its line')

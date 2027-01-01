@@ -3,7 +3,7 @@ Rooms whose script still needs something are left out and listed; their number l
 import sys,subprocess,shutil,os,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from assemble import *;from restore import restore;from pack import pack;import camera,foes,dialog,slots,chips,maps,story,worlds,chests,names,misc,arena as pit,smidge,stable,schala
+from assemble import *;from restore import restore;from pack import pack;import camera,condensed,effects,foes,dialog,slots,chips,maps,story,worlds,chests,names,misc,arena as pit,smidge,stable,schala
 CODE,TABLES,FOECODE,DATA=0x7A5000,0x7A5300,0x7A6600,0x7A6E00
 AIBANK,FOETABLES,COLOURS=0x7B0000,0x7B3000,0x7DE000
 SETS=0x7CC600                              # tilesets.asm
@@ -78,12 +78,12 @@ def texts(rom,T):
             if part:T.second[t]=ptr
             else:T.dlg[t]=ptr
     print('text tables',total,'bytes, free in 3E/3F',[b-a for a,b in HALVES],'signs without a match',dict(lost))
-def quest_items(rom,w):
+def quest_items(rom,w,slim):
     """names (bank CC, in gaps) and descriptions (our bank) of the DS's twelve quest items for quest.asm"""
     D=dialog.raw('item_mes2');first=302;gaps=[[0xc0424,0xc047e],[0xc377c,0xc37d0]];names=b'';ptr=b'';text=b''
     for k,n in enumerate(foes.QUEST):
         g=next(g for g in gaps if g[1]-g[0]>=11);assert set(rom[g[0]:g[0]+11])=={255};rom[g[0]:g[0]+11]=b'\xff'+foes.encode(n).ljust(10,b'\xef');names+=(g[0]&0xffff).to_bytes(2,'little');g[0]+=11
-        z=dialog.pack(re.sub(b'[\x05\x06\x0b\x0c]',b'\xef',dialog.compose(D[first+0x19+k])))+b'\0';ptr+=len(text).to_bytes(2,'little');text+=z
+        z=re.sub(b'[\x05\x06\x0b\x0c]',b'\xef',dialog.compose(D[first+0x19+k]));z=(dialog.pack(z) if dialog.width(z)<=212 else slim.put(z,212,215))+b'\0';ptr+=len(text).to_bytes(2,'little');text+=z
     at=QUESTTEXT+24;(w/'ds_quest_names.bin').write_bytes(names)
     (w/'ds_quest_descs.bin').write_bytes(b''.join((int.from_bytes(ptr[i:i+2],'little')+(at&0xffff)).to_bytes(2,'little') for i in range(0,24,2))+text);assert at+len(text)<=QUESTEND
     for i in range(6):                                          # not usable in battle: the records of the Pendant
@@ -115,7 +115,7 @@ def main():
     T=learned();F,numbers,lost=foes.build(COLOURS&0xffff);T.enemy=lambda n:numbers.get(n) if n not in lost else None;T.item_rule=foes.item
     if lost:print('enemies left out',lost)
     left=story.install(rom,T,FREE) if '--no-story' not in sys.argv else None
-    texts(rom,T);w=dst.parent/'rooms';w.mkdir(parents=True,exist_ok=True);quest_items(rom,w);T_DLG=T.dlg[8]
+    texts(rom,T);w=dst.parent/'rooms';w.mkdir(parents=True,exist_ok=True);T_DLG=T.dlg[8]
     print('exits of the shared rooms: SNES records %d, DS converts to the same %d'%check_exits())
     packed={};rom0=bytes(rom);left0=[tuple(s) for s in (FREE if left is None else left)]
     def fill(plan):
@@ -139,6 +139,7 @@ def main():
         wr,sw=worlds.install(rom,store,p24,give_back) if '--no-story' not in sys.argv else ([],(bytes(6),bytes(256)));(w/'ds_swirls.bin').write_bytes(sw[0]);(w/'ds_ovals.bin').write_bytes(sw[1]);(w/'ds_world_rooms.bin').write_bytes(worlds.stand_table(wr))
         names_at=max(space,key=lambda s:min(s[1],(s[0]|0xffff)+1)-s[0])
         s=names_at;at=s[0]+15&~15;z,ND,_,n=names.build(rom,at);assert at+len(z)<=s[1];rom[at:at+len(z)]=z;s[0]=at+len(z);print('names in full',n,len(z),'bytes')
+        s=max(space,key=lambda s:min(s[1],(s[0]|0xffff)+1)-s[0]);assert min(s[1],(s[0]|0xffff)+1)-s[0]>=condensed.Lines.SIZE;slim=condensed.Lines(s[0]);s[0]+=condensed.Lines.SIZE
         for z in sorted(plan,key=len,reverse=True):                 # largest first
             if z not in put:
                 a=fit(len(z));assert a is not None,('no room for',len(z),'bytes; left',sorted((s[1]-s[0] for s in space),reverse=True)[:8]);place[z]=a
@@ -160,8 +161,8 @@ def main():
         if '--only' in sys.argv:
             only={x for a in sys.argv[sys.argv.index('--only')+1].split(',') for x in range(int(a.split('-')[0]),int(a.split('-')[-1])+1)};print('rooms ready in all',len(rec));rec={k:v for k,v in rec.items() if k in only}
         if '--arena' in sys.argv:rec=arena(numbers,ev,rec[659])        # test ROM only
-        ready=sorted(rec);print('rooms ready',len(ready),ready)
-        for e in {v[5] for v in rec.values()}:ev[e]=store(camera.snes(ev[e],[(tuple(v[6]),layers(i)) for i,v in rec.items() if v[5]==e]))
+        ready=sorted(rec);print('rooms ready',len(ready),ready);assert not any(effects.over(ev[v[5]]) for v in rec.values())       # more than 256 colours: they would run into the item bag
+        for e in {v[5] for v in rec.values()}:ev[e]=store(camera.snes(effects.sounds(ev[e]),[(tuple(v[6]),layers(i)) for i,v in rec.items() if v[5]==e]))
         for i,v in sorted(rec.items()):
             if v[4] not in mp:
                 z=restore(i if '--arena' not in sys.argv else 659)[0]
@@ -185,16 +186,17 @@ def main():
             x,miss=assemble(ds_event(event_id(r)),T);assert not miss,(hex(r),miss[:3]);p=0x3cf9f0+3*event_id(r);rom[p:p+3]=p24(store(x));print(f'shared room {r:X} now runs the converted DS script ({len(x)} bytes; the original has {len(snes_event(r))}, identical: {x==snes_event(r)})')
         w=dst.parent/'rooms';w.mkdir(parents=True,exist_ok=True)
         for n,b in (('records_',R),('maps',M),('events',E),('exit_index',I),('exits',X)):(w/f'ds_{n}.bin').write_bytes(b)
-        dialog.font(rom)
-        ND.update(misc.install(rom,foes.messages(),(FOETABLES+sum(len(F[k]) for k in ('stats','ai_ptr','actors','rewards','pal_ptr')),0x7b7200),F['ai_ptr']))
+        dialog.font(rom);quest_items(rom,w,slim)
+        ND.update(misc.install(rom,foes.messages(),(FOETABLES+sum(len(F[k]) for k in ('stats','ai_ptr','actors','rewards','pal_ptr')),0x7b7200),F['ai_ptr'],slim))
         def plain(z):
             if z not in put:put[z]=place.pop(z,None) or fit(len(z));assert put[z];rom[put[z]:put[z]+len(z)]=z
             return put[z]
-        store.raw=plain;misc.gauge(rom,plain);assert misc.calm(rom,plain)==87;own,note=smidge.install(rom,store,F,numbers);print('smidge sprite',note)
+        store.raw=plain;assert misc.calm(rom,plain)==87;own,note=smidge.install(rom,store,F,numbers);print('smidge sprite',note)
         own,note=schala.install(rom,store,own,numbers);print('Schala',note)
         if pit.HALL:a,note=stable.install(rom,store);rom[pit.HALL['at']:pit.HALL['at']+3]=p24(a);print('beasts of the hall (tiles before, now)',note)
         for k in ('stats','ai_ptr','actors','rewards','pal_ptr','ai','pal'):(w/f'ds_{k}.bin').write_bytes(own.get(k,F[k]))
         (w/'ds_sites.asm').write_text(sites(rom))
+        for a,b in foes.weapon_sounds():rom[a]=b
         for a,b in foes.tech_rows()+foes.look_rows():assert rom[a:a+len(b)]==SNES[a:a+len(b)];rom[a:a+len(b)]=b
         rows,cp,n=chests.build(rec);(w/'ds_chest_list.bin').write_bytes(rows)
         (w/'ds_chest_ptr.bin').write_bytes(b''.join(v.to_bytes(2,'little') for i in range(512,669) for v in cp.get(i,(0xf402,0xf402))));print('treasure chests',n)

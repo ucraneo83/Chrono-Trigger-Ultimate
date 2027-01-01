@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 from assemble import *;import snestext as st,dialog
 from pack import pack
-import share,camera
+import share,camera,effects
 from text import raw
 NAMES=[f'cmes{i}' for i in range(6)]+[f'kmes{i}' for i in range(3)]+['mesi0']+[f'mesk{i}' for i in range(5)]+['mess0']+[f'mest{i}' for i in range(6)]+[f'msg0{i}' for i in range(1,5)]
 def packed_end(a):
@@ -59,14 +59,27 @@ def kinds(z):
         if c in(0x0d,0x0e,0x0f):o.append(c)
         i+=1+st.ARGS.get(c,0)
     return o
-def table(k,old,T,lost):
+def asked():
+    """{(text table, number): None or the lines of its answers} of all texts the original's scripts show. These lines stay the original's, letter by letter (user, 2026-12-31); the DS's stand only where it has something new"""
+    base={SNES_TABLES[k]:k for k in SNES_TABLES};out={}
+    for r in ROOMS:
+        _,_,c,at=parse(snes_event(r));cur=None
+        for q in sorted(at):
+            if c[q]==0xb8:cur=base.get(bytes(c[q+1:q+4]))
+            elif c[q] in(0xbb,0xc0,0xc1,0xc2,0xc3,0xc4) and cur is not None:
+                if c[q] in(0xc0,0xc3,0xc4):out[cur,c[q+1]]=(c[q+2]>>2&3,c[q+2]&3)
+                else:out.setdefault((cur,c[q+1]))
+    return out
+def table(k,old,T,lost,ask):
     S=[]
     for i,b in enumerate(raw(NAMES[k])[:256]):
+        if (k,i) in ask and old.get((k,i)):S.append(old[k,i]+b'\0');T.choice[k,i]=ask[k,i];continue
         dialog.number[:]=kinds(old.get((k,i),b''))
         try:S.append(dialog.pack(dialog.compose(b))+b'\0' if b else b'');T.choice[k,i]=dialog.compose.choice if b else None
         except dialog.Unknown as x:lost[NAMES[k],str(x)]+=1;S.append(b'')
     while S and not S[-1]:S.pop()
     return S
+SNES_TABLES={}
 KEEP={0}        # room 0 starts the game up (file screen); the DS's script for it belongs to the DS's own menus and stops the SNES
 def twins(r):
     """{position in the DS script: the original's bytes} for memory commands (48-4E) that both editions of room r have: the DS names memory
@@ -103,7 +116,7 @@ def wipes(r,T):
     return out
 def install(rom,T,extra=()):
     """puts the texts and scripts in; returns what is left of the space"""
-    R,old=old_ranges(T);moved={v:k for k,v in T.dlg.items() if k<26};sp=Space(rom);sp.free(R);room=sp.left();sp.r+=[list(x) for x in extra];lost=collections.Counter();tables={k:table(k,old,T,lost) for k in range(26)};used=0
+    R,old=old_ranges(T);SNES_TABLES.update({k:bytes(T.dlg[k]) for k in range(26)});ask=asked();moved={v:k for k,v in T.dlg.items() if k<26};sp=Space(rom);sp.free(R);room=sp.left();sp.r+=[list(x) for x in extra];lost=collections.Counter();tables={k:table(k,old,T,lost,ask) for k in range(26)};used=0
     for k,S in sorted(tables.items(),key=lambda x:-sum(map(len,x[1]))):
         n=2*len(S)+1+sum(map(len,S));a=sp.put(bytes(n));assert a is not None,('no room for table',k,n);p=a+2*len(S);rom[p]=0;none=p;p+=1;h=bytearray();seen={}
         for z in S:
@@ -111,7 +124,7 @@ def install(rom,T,extra=()):
             if z not in seen:seen[z]=p;rom[p:p+len(z)]=z;p+=len(z)
             h+=(seen[z]&0xffff).to_bytes(2,'little')
         rom[a:a+len(h)]=h;T.dlg[k]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');used+=p-a
-    print('story texts',used,'bytes, signs without a match',dict(lost));miss=collections.Counter();n=same=size=0;done={};renumber,T.enemy=T.enemy,None                  # the new enemies' numbers only hold in the DS's rooms
+    print('lines of the original',len(ask),'| lines of the DS',sum(1 for k in range(26) for i,z in enumerate(tables[k]) if z and (k,i) not in ask));print('story texts',used,'bytes, signs without a match',dict(lost));miss=collections.Counter();n=same=size=0;done={};renumber,T.enemy=T.enemy,None                  # the new enemies' numbers only hold in the DS's rooms
     for r in ROOMS:
         i=event_id(r)
         if i in done:continue
@@ -125,6 +138,7 @@ def install(rom,T,extra=()):
         for q in m:miss[str(q[2])]+=1
         x=share.fit(x)                                                  # the End of Time is longer than the SNES's script memory
         x=camera.snes(x,[(tuple(SNES[0x360000+14*q+10:0x360000+14*q+14]),()) for q in ROOMS if event_id(q)==i],snes_event(r),r)      # the picture's place: the SNES's, not the DS's
+        x=effects.snes(x,snes_event(r),r);assert not effects.over(x),(hex(r),effects.over(x))                  # and its colours, light and pieces of the map
         z=pack(x);a=sp.put(z);assert a is not None,('no room for script',hex(i));done[i]=a;rom[0x3cf9f0+3*i:0x3cf9f3+3*i]=(a|0xc00000 if a<0x400000 else a).to_bytes(3,'little');n+=1;size+=len(z);same+=x==snes_event(r)
     T.enemy=renumber;T.room=None;assert not miss,dict(miss)
     print('room scripts',n,'packed',size,'bytes; the same as the original',same,'; commands without a rule',dict(miss),'| old space',room,'left of all',sp.left());return sp.r

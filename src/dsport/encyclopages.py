@@ -186,7 +186,7 @@ def install(path):
     def put(z):
         if z in where:return where[z]
         r=min((r for r in run if r[1]-r[0]>=len(z)),key=lambda r:(r[1]-r[0]>4000,r[1]-r[0]-len(z)),default=None)
-        if r is None:raise SystemExit('no room for the pages')
+        if r is None:raise SystemExit(f'no room for the pages: {len(z)} bytes wanted, left {sum(b-a for a,b in run)} in {len(run)} pieces, the longest {max(b-a for a,b in run)}')
         a=r[0];r[0]+=len(z);rom[a:a+len(z)]=z;where[z]=a if a>=0x400000 else 0xc00000|a;return where[z]
     J=[]
     for n,(p,img) in new.items():

@@ -34,7 +34,9 @@ for pg,items in sorted(flat.items()):
 r[0x416800:0x417800]=font9()
 if Path('music09.py').exists():
  from music09 import install
- install(r)
+ def place(n):
+  bank=min((k for k in free if free[k]>=n),key=free.get);dest=((bank+1)<<16)-free[bank]-(32768 if bank==0x7d else 0);free[bank]-=n;print('song at',hex(dest),n);return dest
+ install(r,place)
 bg=Path('back11.bin').read_bytes()
 assert len(bg)==0x3800 and all(x==255 for x in r[0x41c800:0x420000])
 r[0x41c800:0x420000]=bg

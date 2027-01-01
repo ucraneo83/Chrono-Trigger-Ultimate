@@ -1,5 +1,17 @@
 # Status (2026-12-31)
 
+**Build 10 (2027-01-01): ROM CRC32 E7B48203.**
+
+Full test on a second machine on this ROM (2027-01-01, commit d6eabc0): 74 of 78 tests. The four others repaired or explained and passed on the same ROM on the maintainer's PC: `motherbrain` (docs/PLAY.md, 00143), `pitmoves` and `pitsounds` (the kit leaves out the recordings they read), `mapmenu` (passed there, too, when run alone). Story 152 steps, endings 17, scenes 230, optional steps 64; no line PICTURE or BAG. The optional steps are also being played on Mesen; that run is not finished.
+
+New in build 10:
+- The item bag: colour orders of the DS in six rooms ran past the end of the colours in memory and into the bag (rooms 024, 05F, 14E, 18E, 18F, 19F; builds 2 to 9). The original's rooms have the original's colours, light and map pieces again (`effects.py`, `tests/t_effects.py`).
+- The SNES's script and names for everything the SNES had (`classic.py`, `tests/t_classic.py`); new texts fill the window (`dialog.py`).
+- The four new songs with the DS's own instruments (`src/dssound.py`, `src/music09.py`, `tests/t_songs.py`): samples converted to BRR, eight lines of up to 19, chords, triplets, swelling, places. The engine's tables of songs (echo and loudness) and of samples are longer. Songs in the Arena and the Extras.
+- Names on the world maps after the menu (`names.asm`, `tests/t_mapmenu.py`).
+- Both picture layers of 132 new rooms compared in video memory (`tests/t_layers.py`).
+
+## Build 9
 **Build 9 (2026-12-31): ROM CRC32 CF4706A2.** Everything main and optional has been played on this ROM by script.
 
 What was tested: first the full test on another machine on the candidate 7DB1BA5C (70 tests; 69 passed, among them the whole story in one go, 152 steps, all 17 ways to the endings, all films, the 230 scenes with a fight; the side quests got stuck at six of their 61 steps, all through the test script, PLAY.md, 00133, and passed after its repair) and the whole story on Mesen. Looking at those pictures showed the fault with the camera (PLAY.md, 00135), so the ROM changed once more: only the picture's place in 18 room scripts and, by one dot, the lights in five, every byte accounted for. Then, on this very ROM: the whole game once more on Snes9x (story 152 steps, side quests 61, all 17 ways to the endings; no step stuck, the party inside the picture whenever the player had the controls), and on Mesen the steps with the changes that could be seen most (dome, deathpeak, ridge, edge, sealift, chain), which look the same there. The other steps through changed rooms were seen on Snes9x only. The pictures of the changed scenes were looked at, not those of the whole run. A build from a fresh copy of the repository gives this ROM byte for byte. Compared with build 8 two things differ:
@@ -30,7 +42,7 @@ Since build 6:
 - Extras beside the DS's own code (PLAY.md, 00126): list and order of the things, prices, places of the key items, techs of the combinations, bosses, Lavos. `work/pagecmp.py` compares the finished pages with what the DS's routines give.
 - What v0.36 had invented is out: quest list behind SELECT, badge hand-out, equipment effects (`src/dsport/old.asm`). Its Vortex passages and Arena code still lie in the ROM, asleep: they hang on room 1EC, and no way leads there (`tests/t_doors.py`).
 
-Decisions of the maintainer: SNES version first, a 3D version may follow; the whole DS script and names; the DS's own rules instead of invented ones; no touch controls, one screen, the SNES's windows and pad; the films at the DS's moments; the DS's staff roll is in.
+Decisions of the maintainer: SNES version first, a 3D version may follow; the SNES's script and names for everything the SNES had, the DS's only for what it added (2026-12-31; before: the whole DS script); the DS's own rules instead of invented ones; no touch controls, one screen, the SNES's windows and pad; the films at the DS's moments; the DS's staff roll is in.
 
 ## Done
 - One build: `python build.py` (v0.36 parts), then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`. The byte-identical v0.36 is git tag `v036-baseline`.
@@ -38,10 +50,10 @@ Decisions of the maintainer: SNES version first, a 3D version may follow; the wh
 - v0.32-v0.36 had lost the data of 17 DS items (an installer wrote into an old copy of the ROM); they are back. Quest items are saved bits shown as F9-FE (quest.asm).
 - 133 of the DS's 134 reachable rooms run with the DS's scripts, enemies, items, texts, colours, tile sets, piece tables and third layers (CONVERTER.md). Twenty copies of a test room (512-531) and 588, 590 are left out: nothing leads there.
 
-- The whole DS story: 26 text tables and 479 room scripts replace the original's (story.py). Room 0 (start-up) keeps its own script.
+- The story: the DS's 479 room scripts replace the original's (story.py), with the original's lines (classic.py, `tests/t_classic.py`); the DS's lines only under numbers the original does not use. Room 0 (start-up) keeps its own script.
 - World maps: the DS's exits, scripts and map changes (worlds.py). Ways in: Vortex 595 (1000 A.D.), 661 (2300 A.D.), 662 (12,000 B.C.); Sanctum 654 (600 A.D.), 653 (65,000,000 B.C.). Saved flags 7F01FA (scene pending) and 7F01FB (open), as on the DS.
 - The 87 treasure chests of the DS rooms (chests.py), the DS's three new shops (25-27); new equipment checked against the DS's tables.
-- The DS's names in full for items, techs and enemies (names.py, names.asm, narrow.py): lists draw them with narrow letters, eleven cells a name. Descriptions, enemy messages, battle results, places, chapters, eras, chest messages: the DS's (misc.py; lines too wide for the SNES window are shortened by hand in TRIM).
+- Names of items, techs and enemies (names.py, names.asm, narrow.py): the SNES's, the DS's for what it added; lists draw them with narrow letters, eleven cells a name. Descriptions, enemy messages, battle results, places, chapters, eras, settings and chest messages are the original's (misc.py); the DS's for what it added, too wide ones in condensed letters (condensed.py).
 - The DS changed none of the original's numbers: stats, prices, shops 0-23, enemies, rewards, techs were compared one by one; growth, experience, costs and enemy attacks on 2026-12-30. It did change the behaviour of six original enemies: in since then (PLAY.md, 00124).
 - World maps: swirls over the new entrances in the DS's colours (pictures and colours copied in at map load; colour rows 6 and 3, `tests/t_whirls.py`), names of places up to 128 dots wide. The Sanctum opens by the DS's own story script (room 477, then the scenes on the maps of 65,000,000 B.C. and 600 A.D.); the Vortex is open in a New Game +.
 - About 180 KB of the ROM are free. build_rooms.py places the largest pieces first when space gets scattered.
@@ -73,5 +85,5 @@ convert/assemble/events (scripts), dialog/text/snestext/story (texts), chips/res
 Tests (all of them: `tests/run_all.py`): t_all (rooms load), t_truth (pictures against the DS), t_pieces (every map cell), t_foes (fights in the rooms, gold), t_arena, t_original (original enemies), t_items, t_names, t_misc, t_places, t_chests, t_shops, t_gear, t_ngplus, t_worlds, t_exit, t_battle, t_save, t_text, t_extras (compare rom 3 16 / 11 16), t_zpack.
 
 ## Open
-- The film tool is not in the repository.
+- The film files are made with `tools/films.py` and `tools/decode_films.cs` (in the repository since 2026-12-31). Checked against the shipped files: all sound the same, pictures at most 1.5 of 255 apart (another version of Pillow). The ten films were not made anew in one go; one was.
 - The original's own arithmetic: when damage times (256 - defence) is an exact multiple of 65,536, the SNES takes it for 0 and deals 1 (about one hit in 60,000). The DS calculates right. Left as it is.

@@ -450,6 +450,16 @@ class Play:
         try:
             with open(R/'work'/'play'/'fights.txt','a') as f:f.write('%d %s\n'%(s.room(),' '.join('%02X'%v for v in sorted(s.w[0xaf0d+q] for q in range(8) if s.w[0xaf0d+q]!=0xff))))
         except OSError:pass
+    def hand(s,row):
+        """the hand of the battle menu to a row of the orders (0 attack, 1 techs, 2 items), lists and targets closed first; False when nobody's orders are open. 7E95D5 whose, 95DB which list, 9609 a target is chosen, 95DC+ the rows"""
+        w=s.w
+        for _ in range(12):
+            q=w[0x95d5]
+            if q>2:return False
+            if w[0x95db] or w[0x9609]:s.e.tap('B',wait=8)
+            elif w[0x95dc+q]==row:return True
+            else:s.e.tap('UP' if w[0x95dc+q]>row else 'DOWN',wait=6)
+        return False
     def win(s,limit=6000):
         """everybody who is ready attacks; where the enemies' hit points stop falling, another target, then the techs one after the other; where nothing helps, the party runs (L and R). With `strong` the party's strength is raised, as a well trained one"""
         s.fights+=1;s.trace.append(('fight',s.room(),s.cell(),s.e.frame));s.book();best=None;since=s.e.frame;way=s.first;turn=0
@@ -468,6 +478,7 @@ class Play:
                 for k in ['B','A',*s.aim,'A']:s.e.tap(k,wait=12)
             elif getattr(s,'plan',None):                                           # a plan for this fight: lists of keys, one after the other for whoever is ready
                 for k in s.plan[turn%len(s.plan)]:s.e.tap(k,wait=10)
+            elif way in('attack','other') and s.w[0x95d5]<3 and (s.w[0x95db] or not s.w[0x9609] and s.w[0x95dc+s.w[0x95d5]]):s.hand(0)      # a list was left open, or the hand is not on Attack: A would open the items for ever
             elif way=='attack':s.e.tap('A',wait=8)
             elif way=='other':                                                    # attack, but not the enemy the hand shows first
                 for k in ['A']+['RIGHT','DOWN','LEFT','UP'][turn%4:][:1]*(1+turn//4%3)+['A']:s.e.tap(k,wait=10)

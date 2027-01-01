@@ -33,5 +33,6 @@ for v,n in sorted(foes.NEW_ITEMS.items()):
         d=A[0x60024+4*k:0x60028+4*k];q={0x7b:0xf2,0xbc:0xf3}.get(n,n+2 if n>=0xf2 else n);g=N[0xc052c+4*(n-0x94):][:4] if n==0x94 else N[0xc4518+4*(q-0xee):][:4]
         if d!=g:x.append(f'{I[n]}: record {g.hex()} DS {d.hex()}')
     elif t==4 and N[0x24b300+4*(n-0xbc):][:4]!=A[0x5feb0+4*k:][:4]:x.append(f'{I[n]}: what it gives')
+x+=[f'{I[n]}: sounds' for a,b in foes.weapon_sounds() for n in foes.NEW_ITEMS.values() if a in(0xd6d4c+n,0xd6dac+n) and N[a]!=b]
 if N[0xc4600:0xc463a]!=A[0x5fb94:0x5fbce]:x.append('the table of stat boosts')
 bad+=len(x);print('FAIL' if x else 'PASS',f'{len(foes.NEW_ITEMS)} new things: every byte of their records',x);sys.exit(bad)

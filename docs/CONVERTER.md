@@ -1,6 +1,8 @@
-# DS rooms on the SNES (2026-12-27)
+# DS rooms on the SNES
 
-`src/dsport`: `events.py` decodes both editions' scripts, `convert.py` turns DS commands into SNES ones, `assemble.py` builds whole scripts, `restore.py` gives maps their SNES tile numbers, `pack.py` packs, `dsrooms.asm` is the engine part, `build_rooms.py` adds it all to the ROM.
+How the DS version's rooms, scripts, enemies and texts become SNES ones. The tables with results are of 2026-12-27, when the converter was made; what is in the game today stands in [STATUS.md](STATUS.md), what was found and repaired in [PLAY.md](PLAY.md).
+
+`src/dsport`: `events.py` decodes both editions' scripts, `convert.py` turns DS commands into SNES ones, `assemble.py` builds whole scripts, `restore.py` gives maps their SNES tile numbers, `camera.py` and `effects.py` give picture and colours the SNES's numbers, `pack.py` packs, `dsrooms.asm` is the engine part, `build_rooms.py` adds it all to the ROM.
 Build: `python build.py --check-baseline`, then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`.
 
 ## How it works
@@ -41,8 +43,15 @@ Build: `python build.py --check-baseline`, then `python src/dsport/build_rooms.p
 | Original enemies in an original room (`t_original`) | 9 of 10 act as before; enemy 100 only wanders, in the original too |
 | DS lines on the screen (`t_text`) | looked at: 6 lines, one choice with page |
 
-## Not done
-- Nothing in the game leads to these rooms yet: only the tests go there.
-- 97 of the 157 rooms are ready; only about 44 fit in the ROM at a time.
-- Still needed by the other 60: 25 room palettes, items without a free number, commands 79, 85, 93, 9B and FD, 2 palettes in scripts, third-layer set 87, treasure chests, 5 songs.
-- To look at: haze in 597 is streaky, the Vortex haze layer is empty (needs DS tiles), 657's black square, statues in 652.
+## Numbers that mean something else on the DS
+The scripts look alike; these numbers must not be taken over as they are (each was a fault once, see PLAY.md):
+- **Rows of the picture** (E7, 85, 9B): the DS shows 12 rows and begins one row lower than its number says; row FF is "the very top" there and row -1 here (`camera.py`, `tests/t_camera.py`).
+- **Light and circles** (FE, FF 90, FF 97): places on the screen. The DS team moved some of them for its screen (`effects.py`).
+- **Colours** (2E 4x, 5x): start and count. The DS has more than 256 colours, the SNES 256, and behind them lies the item bag (`effects.py`, `tests/t_effects.py`).
+- **Brightness** (F0, F1, F3): the DS version replaced many of these by changes of colours, or left them out. In the original's rooms the original's stand again.
+- **Songs** (EA, EC 10/11/14): 53 is the original's 47 without its heartbeats, 55 its 2A once more for the DS's second player; 5C-5F, the four new pieces, are 86, 83, 84, 85 here (`convert.py`, `src/music09.py`).
+- **Pieces of the map** (E4, E5): the DS's maps hold some pieces elsewhere (`COPIES` in `convert.py`).
+- **Items, dialogue numbers, addresses of memory, rooms**: tables learnt from the rooms both games share (`convert.py`).
+
+## Open on 2026-12-27, done since
+The ways into the new rooms, the rooms that did not fit yet, room palettes, items without a free number, the last commands, treasure chests and songs: see STATUS.md.

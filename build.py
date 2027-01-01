@@ -15,7 +15,7 @@ for p in (R/'src').iterdir():
     if p.is_file():shutil.copy2(p,tree/p.name)
 subprocess.run([sys.executable,'-X','utf8',str(R/'src'/'dsport'/'inputs.py'),'write',str(tree)],check=True,creationflags=LOW)      # the cuts from the two games
 pages=R/'build'/'pages.pickle';made=R/'src'/'dsport'/'galleries.py'
-if not pages.exists():                                          # the pages of the Extras: once, they need Pillow and numpy
+if not pages.exists() or pages.stat().st_mtime<(R/'src'/'dsport'/'classic.py').stat().st_mtime:                                          # the pages of the Extras: once, they need Pillow and numpy
     if subprocess.run([sys.executable,'-X','utf8',str(made),'write',str(pages)],creationflags=LOW).returncode:sys.exit(f'The pages of the Extras are missing. With a Python that has Pillow and numpy: python {made.relative_to(R)} write build/pages.pickle')
 shutil.copy2(pages,tree/'pages.pickle')
 shutil.copy2(rom,tree/rom.name);shutil.copy2(R/'toolchain'/'asar'/'asar.exe',tree/'asar'/'asar.exe')

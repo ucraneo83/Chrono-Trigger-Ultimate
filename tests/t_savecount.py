@@ -12,7 +12,7 @@ def play():
         e.tap('START');e.run(95);e.tap('A');e.run(80)
     assert e.room()==0x1f3;w[0x101b0]=HAD&255;w[0x101b1]=HAD>>8;w[0x101e1]=12;w[0x2400]=4;w[0x2500]=7;e.run(60)      # things of the Lost Sanctum; twelve things for the Arena's training; seven swords, which stood on the page of the Sturdy Vines
 def page():
-    e.run(410);e.tap('START');e.run(170);e.tap('X',wait=60);e.tap('UP',wait=24);e.tap('A',wait=40);assert w[0]==0x14,'Personal Data did not open';e.keep();pics.append(b''.join(e.rgb()[2]))
+    e.run(410);e.tap('START');e.run(170);e.tap('X',wait=150);e.tap('UP',wait=24);e.tap('A',wait=40);assert w[0]==0x14,'Personal Data did not open';e.keep();pics.append(b''.join(e.rgb()[2]))
 page()
 for n in (2,3):
     e.D.retro_reset();play();e.tap('X',wait=120)

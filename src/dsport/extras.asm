@@ -42,7 +42,8 @@ assert read4(!leaf) == $D04A2089
  nop
 
 org !entries
-assert read4(!entries) == $C5F8EDBF
+assert read1(!entries) == $BF
+assert read3(!entries+1) == !sections
  lda.l Entries,x                   ; the first menu: which section a line opens
 org !screen+6
 assert read3(!screen+7) == $DCED00

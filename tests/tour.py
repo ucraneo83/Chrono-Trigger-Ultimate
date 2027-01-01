@@ -108,6 +108,12 @@ def desc():
             right=max((x for y in range(54,74) for x in range(256) if min(r[y][3*x:3*x+3])>200 and 8<=x<239),default=0)
             if right>=236:bad+=1;print('FAIL',f'item {n:02X} {names.items()[0][n]}: the line runs to dot {right}')
             row=85+12*min(i,9);out.append(r[54:74]+r[row:row+14])
+    for held in (0x03f,0xfc0):                                    # the twelve things of the Lost Sanctum; the bag has room for six of them
+        fresh();bag([0xbd]);w[0x101b0],w[0x101b1]=held&255,held>>8;go('x 80 right 30 a 60 a 60')
+        for i in range(1,7):
+            e.tap('DOWN',wait=160);r=e.rgb()[2];out.append(r[54:74]+r[85+12*i:99+12*i])
+            right=max((x for y in range(54,74) for x in range(256) if min(r[y][3*x:3*x+3])>200 and 8<=x<239),default=0)
+            if right>=236:bad+=1;print('FAIL',f'quest item {i} of {held:03X}: the line runs to dot {right}')
     print(len(out),'descriptions');strips('desc',out,4,100)
 def scrolls(what,box,down):
     """a list down and up again must look as before, wherever one turns round; and going down one at a time shows no name twice (the bag holds every item once)"""

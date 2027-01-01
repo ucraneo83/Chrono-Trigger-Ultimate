@@ -21,7 +21,8 @@ FILES
       They are large and handed out apart: ask the maintainer.
 
 WHAT IS IN IT
-  * The DS version's whole script and its names.
+  * The SNES game's own script and names for everything it had; the DS
+    version's text and names for what the DS version added.
   * The Lost Sanctum (600 A.D. and 65,000,000 B.C.), opened by the story.
   * The Dimensional Vortex, open once a game is finished and in a New
     Game +, and Time's Eclipse behind it.
@@ -63,6 +64,28 @@ PATCH
   CRC32 2D206BF7. The result has the CRC32 of the newest build below.
 
 BUILDS (newest first; CRC32 of the ROM)
+  10  E7B48203  2027-01-01  IMPORTANT, the item bag: in builds 2 to 9 the scene
+                            after the Ocean Palace, when Zeal falls, damaged
+                            the bag: many items were lost, wrong ones came.
+                            Repaired. Saves from before that scene are fine;
+                            lost items cannot be brought back.
+                            The script: what the SNES game had is in its own
+                            words again, letter by letter, with its names of
+                            items, techs, enemies and places. Only what the
+                            DS version added has the DS's text and names.
+                            New texts fill the window better.
+                            World maps: after the main menu had been opened
+                            a puff of smoke stood below every name.
+                            Music: the DS version's four new songs play with
+                            the DS's own instruments now, in its speed, with
+                            chords, drums and swelling; before they were far
+                            from it and one was nearly silent. The Arena and
+                            the Extras have their songs.
+                            Arena: the fights have the right sounds (before,
+                            other sounds of the game played, and some moves
+                            were silent), and the signal at the start.
+                            Colours and light of 45 old scenes are the SNES
+                            game's own again. Saves go on working.
    9  CF4706A2  2026-12-31  In the ruined dome of 2300 A.D. and on Death Peak
                             the picture ran off over the whole map, you did
                             not see your party any more, and a fight on Death

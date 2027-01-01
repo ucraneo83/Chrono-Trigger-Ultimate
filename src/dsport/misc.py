@@ -1,11 +1,10 @@
 """The DS's smaller texts in place of the original's: descriptions of items and techs, enemy messages, battle results, places, chapters, eras.
-Each SNES window shows one line; the lines too wide for it are shortened by hand (TRIM: DS file and number -> text; see wording.py)."""
+Each SNES window shows one line; the lines too wide for it stand there in condensed letters (condensed.py)."""
 import sys,re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from roms import *;import foes,dialog,snestext as s
+from roms import *;import foes,dialog,condensed,classic,snestext as s
 from wording import wording
-TRIM=wording('TRIM')
 ELEMENTS=b'\x53\x58\x5d\x5e'                # the DS's little pictures of the elements: the SNES letters have none
 _x=next(k for k,v in dialog.CODES.items() if v=='x')
 def coded(t):
@@ -13,7 +12,6 @@ def coded(t):
     return b''.join(bytes([int(p[1:3],16)]) if p[0]=='{' else foes.encode(p) for p in re.findall(r'\{..\}|[^{]+',t))
 def line(name,i,_raw={}):
     """a DS text as one SNES line, not yet packed"""
-    if (name,i) in TRIM:return coded(TRIM[name,i])
     if name not in _raw:_raw[name]=dialog.raw(name)
     z=bytes(_x if c==0x72 else c for c in _raw[name][i]);heart=0x6b in z;out=b'';q=bytearray();k=0
     while k<len(z):                          # drop the pictures, but not the second byte of a two-byte code
@@ -35,8 +33,8 @@ def item_index():
             if q and q.upper()!='DUMMY':out[n]=base[t]+k
     return out
 def item_line(i):return line('item_mes',i) or line('item_mes2',i)
-RESULTS=wording('RESULTS')
-def result(r):return coded(r) if isinstance(r,str) else b''.join(p if isinstance(p,bytes) else foes.encode(p) for p in r)
+RESULTS=[classic.plain(0xe0000|classic.word(0xeef11+2*i)) for i in range(14)]                   # the original's messages after a fight
+def result(r):return r
 def shops():
     """the DS's 28 shops as SNES item numbers: 0-23 are the original's, 24 is the Arena's (training items), 25-27 are new (rooms 583, 585)"""
     from chips import overlay
@@ -68,14 +66,14 @@ def labels(rom):
         if q not in at:at[q]=0xd463+len(z);z+=q+b'\0'
         rom[0x3fd3fe+2*k:0x3fd400+2*k]=at[q].to_bytes(2,'little')
     assert len(z)<=0x3fd560-0x3fd463,len(z);rom[0x3fd463:0x3fd463+len(z)]=z
-SONGS,TUNED,DRUMS,COUNT=0x418000,0x418200,0x418e00,0x70ae9     # the songs' tables since v0.36: addresses, 32 bytes of instruments, 36 of drums; how many there are
+SONGS,TUNED,DRUMS,LEVELS,COUNT=0x418000,0x418200,0x418e00,0x418120,0x70ae9     # the songs' tables (src/music09.py): addresses, 32 bytes of instruments, 36 of drums, echo and loudness; how many there are
 def calm(rom,put):
     """The DS's song 83 is its song 47 without the heartbeats at the start (rooms 601, 663, 664). The SNES's 47 has two sets of voice starts in its head, and the
     second one leaves out just these: the two voices of the heartbeat are silent, the others begin behind the rests. So: a copy that begins with the second set, as song 87"""
-    at=lambda a:int.from_bytes(rom[a:a+3],'little');n=rom[COUNT];assert n==87 and all(b==0xff for b in rom[SONGS+3*n:SONGS+3*n+3]+rom[TUNED+32*n:TUNED+32*n+32]+rom[DRUMS+36*n:DRUMS+36*n+36])
+    at=lambda a:int.from_bytes(rom[a:a+3],'little');n=rom[COUNT];assert n==87 and all(b==0xff for b in rom[SONGS+3*n:SONGS+3*n+3]+rom[TUNED+32*n:TUNED+32*n+32]+rom[DRUMS+36*n:DRUMS+36*n+36]+rom[LEVELS+2*n:LEVELS+2*n+2])
     a=at(SONGS+3*47)&0x3fffff;size=int.from_bytes(rom[a:a+2],'little')+2;z=bytearray(rom[a:a+size]);assert z[6:8]==b'\x34\x43' and z[22:24]==b'\x38\x43' and z[34:38]==b'\x96\x47'*2
     z[6:22]=z[22:38];q=put(bytes(z));rom[SONGS+3*n:SONGS+3*n+3]=(q if q>=0x400000 else q|0xc00000).to_bytes(3,'little')
-    for t,k in((TUNED,32),(DRUMS,36)):rom[t+k*n:t+k*n+k]=rom[t+k*47:t+k*48]
+    for t,k in((TUNED,32),(DRUMS,36),(LEVELS,2)):rom[t+k*n:t+k*n+k]=rom[t+k*47:t+k*48]
     rom[COUNT]=n+1;return n
 GAUGE=0x38000;ERAS=0x3ee13                       # the Epoch's time gauge: its pictures (packed) and the sprites of "12000 BC Dark Ages"
 def gauge(rom,put_block):
@@ -104,51 +102,35 @@ def gauge(rom,put_block):
     e=ERAS+1+4*(17-5);assert rom[ERAS]==17 and [rom[e+4*i+2] for i in range(5)]==[0x64,0x65,0x66,0x5c,0x56];rom[e+12:e+20]=bytes([52,15,0x40,0])*2            # four pictures are enough: the fifth lies on the fourth
     a=put_block(pack(bytes(u)));assert rom[0x2738b:0x2738d]==b'\xa9\xc3' and rom[0x27220:0x27224]==bytes.fromhex('00800090')      # a little longer than the old one: it moves; address in a table, bank in the code
     rom[0x27220:0x27222]=(a&0xffff).to_bytes(2,'little');rom[0x2738c]=a>>16 if a>=0x400000 else a>>16|0xc0                # the lower half of the ROM is read at banks C0-FF
-def install(rom,foe_messages,items_at,foe_ptr):
-    """foe_messages: DS message number -> SNES number, for the DS rooms. items_at: where the item descriptions go. Returns asar defines"""
+def install(rom,foe_messages,items_at,foe_ptr,slim):
+    """slim: condensed.Lines. foe_messages: DS message number -> SNES number, for the DS rooms. items_at: where the item descriptions go. Returns asar defines"""
     w=lambda a:SNES[a]|SNES[a+1]<<8;end=lambda p,n:max(0xc0000|w(p+2*i) for i in range(n))
     def stop(a):return a+len(s.read(a))+1
     old=[(0xc2eb1,stop(end(0xc2eb1,0xf2))),(0xc3b0d,stop(end(0xc3a09,121))),(0xccd90,stop(end(0xccbc9,227))),(0xc6500,0xc6500+11*251)]
     for a,b in old:
         assert rom[a:b]==SNES[a:b] or a==0xc6500 or a==0xc2eb1,hex(a);rom[a:b]=b'\xff'*(b-a)
-    P=Pool(rom,old);J=Pool(rom,[items_at]);D={};wide=[]
-    def one(z,limit,what,P=P):
-        if width(z)>limit:ward=(what,width(z),s.show(z));wide.append(ward)
-        return P.put(dialog.pack(z)+b'\0')&0xffff
+    P=Pool(rom,old);J=Pool(rom,[items_at]);D={}
+    def one(z,limit,most=None,P=P):
+        return P.put((dialog.pack(z) if width(z)<=limit else slim.put(z,limit,most))+b'\0')&0xffff
+    own=lambda z,P=P:P.put(dialog.pack(z)+b'\0')&0xffff                     # a text of the original, as it is
     ptr=lambda L:b''.join(v.to_bytes(2,'little') for v in L)
     X=item_index();tab=J.put(bytes(2)+b'item'+bytes(506));no=J.put(b'\0')&0xffff;none=P.put(b'\0')&0xffff                    # 256 items, more than the original's table has room for
-    rom[tab:tab+512]=ptr([one(item_line(X[n]),212,f'item {n:02X}',J) if n in X else no for n in range(256)]);D['itemdesc']=tab
-    tech=[line('tec_mes',i) for i in range(117)]+[line('battle',46)]+[line('battle',k) for k in(5,6,7)]
-    rom[0xc3a09:0xc3a09+242]=ptr([one(z,212 if i<117 else 232,f'tech {i}') for i,z in enumerate(tech)])
+    rom[tab:tab+512]=ptr([own(classic.plain(0xc0000|w(0xc2eb1+2*n)),J) if n in classic.items() else one(item_line(X[n]),212,215,J) if n in X else no for n in range(256)]);D['itemdesc']=tab
+    tech=[classic.plain(0xc0000|w(0xc3a09+2*i)) for i in range(121)]
+    rom[0xc3a09:0xc3a09+242]=ptr([own(z) for z in tech])
     # enemy messages: a table for the original rooms, one for the DS rooms, where free numbers stand for the DS's own messages
-    a=[one(line('mon_tec',i),232,f'message {i}') for i in range(227)];a[0]=a[1];rom[0xccbc9:0xccbc9+454]=ptr(a)
+    a=[own(classic.plain(0xc0000|w(0xccbc9+2*i))) for i in range(227)];rom[0xccbc9:0xccbc9+454]=ptr(a)
     b=a+[none]*29
-    for d,(n,_) in foe_messages.items():b[n]=one(line('mon_tec',d),232,f'message {d}')
+    for d,(n,_) in foe_messages.items():b[n]=one(line('mon_tec',d),232,240)
     t=P.put(b'\xfe'+bytes(511));rom[t:t+512]=ptr(b);D['dsmessages']=0xc00000|t
-    t=P.put(b'\xfd'+bytes(27));rom[t:t+28]=ptr([one(result(r),232,'result') for r in RESULTS]);D['results']=0xc00000|t
-    t=P.put(b'\xfc'+bytes(2*112-1));rom[t:t+224]=ptr([one(line('w_map',i),200,f'place {i}') for i in range(112)]);D['places']=0xc00000|t
-    # chapters (centred with spaces like the original's) and eras, in the menu's own bank
-    n=26;z=bytearray();assert w(0x3fd03e)==0xd074 and w(0x3fd03e+52)==0xd284
-    for i in range(n):
-        q=line('ev_title',i);t0=_plain(0x3f0000|w(0x3fd03e+2*i));k=len(t0)-len(t0.lstrip(b'\xef'));centre=k*dialog.SPACE+width(t0.strip(b'\xef'))/2
-        pad=max(0,round((centre-width(q)/2)/dialog.SPACE));rom[0x3fd03e+2*i:0x3fd040+2*i]=(0xd074+len(z)).to_bytes(2,'little');z+=dialog.pack(b'\xef'*pad+q)+b'\0'
-    assert 0x3fd074+len(z)<=0x3fd284,len(z);rom[0x3fd074:0x3fd074+len(z)]=z
-    # eras on the save screen, centred in twelve cells like the original's
-    z=bytearray();assert w(0x3fd398)==0xd3af
-    for k,(i,name) in enumerate(((191,2),(190,0),(193,3),(188,1),(189,2),(None,0),(None,0))):
-        q=line('menu',i) if i else foes.encode(('Black Omen','End of Time')[k-5]);rom[0x3fd398+2*k:0x3fd39a+2*k]=(0xd3af+len(z)).to_bytes(2,'little');z+=b'\xef'*name+q+b'\0'
-    assert len(z)<=0x4f;rom[0x3fd3af:0x3fd3af+len(z)]=z
-    labels(rom)
-    # the messages of treasure chests, at the end of bank DE
-    z=b'';q=[]
-    for t in ('Obtained {1f}!','Obtained {0e} G!',"It's empty!"):
-        k=coded(t);q.append(0xff0a+len(z));z+=b'\x05'+dialog.pack(b'\xef'*round((240-width(k)-20)/2/dialog.SPACE)+k if '{0e}' in t else dialog.middle(k))+b'\0'            # the amount of money: about 20 dots
-    z=ptr(q+[0xff0a+len(z)-1]*2)+z;assert len(z)<=0x100;rom[0x1eff00:0x1eff00+len(z)]=z
+    t=P.put(b'\xfd'+bytes(27));rom[t:t+28]=ptr([own(r) for r in RESULTS]);D['results']=0xc00000|t
+    t=P.put(b'\xfc'+bytes(2*112-1));rom[t:t+224]=ptr([one(line('w_map',i),200) if 91<=i<=92 else own(classic.place(i)) for i in range(112)]);D['places']=0xc00000|t
+    # chapters, eras, settings, labels of the menu and the messages of treasure chests are the original's (user, 2026-12-31)
     # shops: the original's table ends at 23
     S=shops();t=P.put(b'\xfb'+bytes(55));rom[t:t+56]=ptr([P.put(bytes(l if k!=24 else [])+b'\0')&0xffff for k,l in enumerate(S)]);D['shops']=0xc00000|t
-    assert not wide,wide                                          # 212 dots: the frame begins three dots further on
+    z,d=slim.block();rom[slim.at:slim.at+len(z)]=z;D.update(d)         # items: 212 dots, the frame begins three dots further on; messages: 240 between the frames
     corrected(rom,P,foe_ptr)
-    print('DS descriptions, messages and places in; room left in bank CC',P.left(),'and for items',J.left(),'| too wide',wide);return D
+    print('DS descriptions, messages and places in; room left in bank CC',P.left(),'and for items',J.left(),'| in condensed letters',len(slim.log),'lines,',sum(k for k,_ in slim.log),'of them in the slimmer ones, block',len(z),'bytes');return D
 CORRECTED=[80,97,127,169,244,246]        # Mad Bat, Schist, Red Mudbeast, Heckran, the "Monster", Son of the Sun
 def corrected(rom,P,foe_ptr):
     """Six enemies of the original behave differently on the DS: broken scripts mended, two bosses with one action more (docs/PLAY.md, 00124).

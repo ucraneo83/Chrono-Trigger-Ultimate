@@ -10,7 +10,7 @@ def kept(name):
     if MESEN or p.exists() or not (KIT/(name+'.state')).exists():return p
     print('   from the kit:',name,flush=True);return KIT/(name+'.state')
 class Story(Play):
-    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.unseen=0;s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
+    def __init__(s,rom='build/msu/Chrono Trigger - Ultimate.sfc'):super().__init__(rom);s.sheets=0;s.unseen=0;s.torn=set();s.name='';s.old=None;s.strong=True;s.pick=0;s.nudge=False;s.stopif=None;s.most=int(os.environ.get("MOST","45000"))
     def fresh(s):
         """a step begins with the player's settings as they are at the start, whatever the step before it has left (one that got stuck may leave anything): in a chain as when it is played alone"""
         s.strong=True;s.pick=0;s.nudge=s.shy=s.haste=s.once=s.trying=s.rock=False;s.stopif=s.aim=s.plan=None;s.first='attack';s.patience=80;s.never={};s.tried=set()
@@ -53,6 +53,10 @@ class Story(Play):
             if not out() or not s.control():return
             s.e.run(10)
         s.unseen+=1;print(f'   PICTURE: {s.name}, room {s.room():X}, the leader at {s.cell()} stands {out()} cells from the corner of the picture, camera order {s.w[0x1d00]}',flush=True);s.photo()
+    def bag(s):
+        """is the item bag whole? In a sound one every item has a number and every number an item. Until build 9 a fade of colours ran into it (the fall of Zeal), and every step here passed"""
+        w=s.w;odd=sum(bool(w[0x2400+i])!=bool(w[0x2500+i]) or w[0x2500+i]>99 for i in range(256))
+        if odd>2 and s.name not in s.torn:s.torn.add(s.name);print(f'   BAG: {s.name}, room {s.room():X}, {odd} places of the item bag are not in order',flush=True)
     def settle(s,limit=1500,answer=None):
         """texts and scenes to their end, fights won, until the player has the controls again"""
         n=quiet=mute=0;r=s.room()
@@ -63,7 +67,7 @@ class Story(Play):
             if s.fight():s.photo();s.win();s.photo();continue
             if s.control():
                 quiet+=1
-                if quiet>3:return s.framed()
+                if quiet>3:s.bag();return s.framed()
                 s.e.run(4);n+=1;continue
             quiet=0
             if s.look():
@@ -140,6 +144,7 @@ def main(a):
         s.photo();s.flush();(KEEP/(s.name+'.state')).write_bytes(bytes(s.e.save()));print('ok  ',s.name,s.state(),f'{time.time()-t:.0f} s, {s.sheets} sheets',flush=True)
     if stuck:print('FAIL steps that got stuck (the run went on from the kit):',stuck)
     if s.unseen:print('FAIL the player did not see whom he leads:',s.unseen,'times (lines PICTURE)')
-    return 1 if stuck else 3 if s.unseen else 0
+    if s.torn:print('FAIL the item bag was damaged in',*sorted(s.torn),'(lines BAG)')
+    return 1 if stuck else 4 if s.torn else 3 if s.unseen else 0
 if __name__=='__main__':
     sys.exit(main(sys.argv[1:]))

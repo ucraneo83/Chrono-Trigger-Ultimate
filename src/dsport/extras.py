@@ -34,8 +34,8 @@ def make(rom):
     for L in q['marks']:                                                       # how many marks a room has, then x and y of each
         off.append(len(m) if L else 0);m+=bytes([len(L),*(v for xy in L for v in xy)]) if L else b''
     t+=['MarkOf:',w(off),'MarkList:',b(m)]
-    j=bytes(rom).index(bytes.fromhex('8502e2204c3df4'));move=bytes(rom).rindex(bytes.fromhex('89204ad00c'),0,j);start=(j&~0xffff)|0xf43d
-    import re;m=re.search(rb'\x48\xa9\x00\x20..\x20..\x68\x20..\x20..\xa9\xff\x20..\x6b',r[0x5f000:0x60000],re.S);film=0xc5f000+m.start();call=b'\x22'+film.to_bytes(3,'little')      # PlayInline of mod35.asm, as arena.py finds it
+    import re;B=[q for q in re.finditer(rb'\x85\x02\xe2\x20\x4c(..)',bytes(rom[0x5f000:0x60000]),re.S)];assert len(B)==1,len(B);j=0x5f000+B[0].start();move=bytes(rom).rindex(bytes.fromhex('89204ad00c'),0,j);start=(j&~0xffff)|int.from_bytes(B[0][1],'little')      # sta $02, sep #$20, jmp Browse (mod35.asm): Browse moves when code is put before it
+    m=re.search(rb'\x48\xa9\x00\x20..\x20..\x68\x20..\x20..\xa9\xff\x20..\x6b',r[0x5f000:0x60000],re.S);film=0xc5f000+m.start();call=b'\x22'+film.to_bytes(3,'little')      # PlayInline of mod35.asm, as arena.py finds it
     calls=[q.start() for q in re.finditer(re.escape(call),r)];field=[q.start() for q in re.finditer(re.escape(b'\x5c\xd3\x39\xff'),r)];assert calls and len(field)==1,(calls,field)
     t+=['pushpc',*(f'org ${at(q):06X}\n jsl FilmSeen' for q in calls),f'org ${at(field[0]):06X}\n jml FieldSweep','pullpc']
     scr=[m.start() for m in re.finditer(rb'\xa8\xe2\x20\x20..\x22\x00\xed\xdc\x22',r,re.S)];ent=[m.start() for m in re.finditer(re.escape(b'\xbf'+(0xc00000|i).to_bytes(3,'little')),r)];assert len(scr)==1==len(ent),(scr,ent)

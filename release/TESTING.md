@@ -1,14 +1,19 @@
 # Chrono Trigger - Ultimate: testing
 
-ROM `Chrono Trigger - Ultimate.sfc`, build 9, CRC32 **CF4706A2** (2026-12-31).
+ROM `Chrono Trigger - Ultimate.sfc`, build 10, CRC32 **E7B48203** (2027-01-01).
+
+**The item bag:** in builds 2 to 9 the scene after the Ocean Palace, when the kingdom of Zeal falls, damaged the item bag for good. Please put build 10 over your ROM before you get there. A save from before that scene is fine.
 
 In builds 1 to 6 the Black Omen could not be entered, the Lost Sanctum could not be passed (its first ladder led nowhere), Lucca's mother could not be saved, and endings 1 (Beyond Time) and 3 (The Dream Project) stopped for good at "The End". Builds 1 to 4 could not be finished at all: they stopped in the cathedral of 600 A.D. (the organ) and in 2300 A.D. (the big computer). If you still have one of them, please play on with this one. Your save keeps working.
 
 ## Checked by script (Snes9x core)
-The full test (70 tests) ran on another machine on a ROM that differs from this one only in the scripts of 23 rooms, and there only in where the picture stands and, by one dot, where a light falls: 69 passed, among them the whole story, all endings and all films; the last one, the side quests, had stopped at six of its 61 steps through two faults of the test script and passed after their repair. Then the whole game was played once more by script in Snes9x on this very ROM: the story (152 steps), the side quests (61 steps) and all 17 ways to the endings. Nothing got stuck, and the party stood inside the picture whenever the player had the controls. The comparisons with the DS version's own program (rules of equipment and battle) were made on earlier builds; these rules have not been changed since.
+The full test (78 tests) ran on another machine on this very ROM: 74 passed. The other four were faults of the tests, not of the game: two need recordings that were not sent there, one had forgotten its first picture, and the play script did not press A in the scene with Atropos (see the last of the known gaps below). Put right, all four pass on the same ROM. In it, by script: all 152 steps of the story, 64 optional steps, 17 runs of the endings, and 230 scenes.
 - The game itself, played by a script with the pad from New Game to Crono's return on Death Peak (152 steps; most of the pictures were also looked at by eye): the trial, 2300 A.D., the Heckran Cave, Zenan Bridge, the Denadoro Mountains, Ayla, Magus's castle, the Tyranno Lair, the kingdom of Zeal, the Mountain of Woe, the Ocean Palace, the Last Village, the Blackbird. It wins the silver points for Bekkler's game itself (bell, race, drinking contest, Gato). The script's party is stronger than a player's, so please watch how hard the fights are.
 - Commands that copy pieces of a map: every one takes the right piece (seven rooms were wrong until build 5).
-- All 7,371 dialogue texts compared one by one with the DS version's: names, words, width of the lines, centred lines, signs like *sigh*.
+- The script: at 5,663 places where the original's scenes show a line, it is the SNES game's own, letter by letter; so are 540 names of items, techs and enemies, the descriptions, messages, places and chapters. The texts the DS version added were compared with the DS's: names, words, width of the lines, centred lines, signs like *sigh*.
+- The item bag stays the same, byte for byte, through the scene that used to damage it, and was looked at after every scene of the story.
+- The DS version's four new songs: all 11,613 notes begin with the DS's; speed, octaves, loudness and places left and right were compared with recordings of the DS game.
+- The tiles of both picture layers of 132 new rooms, as they lie in the SNES's video memory, against the DS's files.
 - All 79 scenes that lead to a world map, beside the original game.
 - All 488 rooms of the original load; the DS version's rooms load and were compared with the DS's pictures.
 - The Arena: hall, training (200 trainings), 130 battle moves against recordings of the DS (21,397 pictures, nine with something more than one dot apart), 240 turns and 160 entries against its formulas, 80 prize matches, the way in and out, the file screen.
@@ -40,15 +45,18 @@ The full test (70 tests) ran on another machine on a ROM that differs from this 
 ## Please play-test
 On Android or the Steam Deck, in RetroArch with the Snes9x core (see the README). Please say which device you used.
 
-1. The story from the End of Time on: Death Peak, the side quests, the Black Omen, the last battle. If anything stops, please send the place and a save.
-2. A New Game: the texts (lines cut off, wrong speaker), the menus, shops, the first battles.
-3. The Lost Sanctum when the story opens it: ladders, exits, chests, the two eras.
-4. The Arena: choose a monster, train it, fight, leave.
-5. Fights with techs and items, also while others are casting (a freeze there was fixed before build 1).
-6. The films, if you have the files: do they come at the right moment, with sound?
-7. After an ending: the staff roll, the completion screen and its messages, the Vortex to its end, Extras (does an entry open when you have met or found the thing?), New Game +.
+1. The songs of the Extras and of the DS version's staff roll: are they the same pieces as on the DS?
+2. World maps after the main menu: is anything beside the names of places?
+3. The story from the End of Time on: Death Peak, the side quests, the Black Omen, the last battle. If anything stops, please send the place and a save.
+4. A New Game: the texts (lines cut off, wrong speaker), the menus, shops, the first battles.
+5. The Lost Sanctum when the story opens it: ladders, exits, chests, the two eras.
+6. The Arena: choose a monster, train it, fight, leave.
+7. Fights with techs and items, also while others are casting (a freeze there was fixed before build 1).
+8. The films, if you have the files: do they come at the right moment, with sound?
+9. After an ending: the staff roll, the completion screen and its messages, the Vortex to its end, Extras (does an entry open when you have met or found the thing?), New Game +.
 
 For each problem: the place (map or screen), what you did and what you saw. A screenshot or a save helps most.
 
 ## Known gaps
-- 137 one-line texts (descriptions of items and techs, messages of enemy techs) are shorter than the DS version's: the SNES window holds one line.
+- The Extras take about 1.4 seconds to open: their song is loaded first.
+- Geno Dome, Robo and Atropos: after "Tell them, Prometheus" nothing happens until A is pressed once more. The SNES game waits there, too.

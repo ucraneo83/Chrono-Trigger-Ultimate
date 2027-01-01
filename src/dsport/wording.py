@@ -1,6 +1,6 @@
-"""The texts that follow the DS game's own wording, shortened where the SNES window is smaller, and the mayor's lessons without stylus and second screen.
+"""The texts that follow the DS game's own wording: battle results and names of settings, shortened where the SNES window is smaller, and the mayor's lessons without stylus and second screen.
 wording.json holds only what we changed: for each text the DS's line it comes from and a list of pieces: [from, to] letters of that line, [line, from, to] of another line of the same file, [file, line, from, to], or
-letters of our own. The DS's words are read from the player's copy. TRIM and LESSONS {(text file, number): text}, RESULTS and SETTINGS: lists in the order of the original's messages."""
+letters of our own. The DS's words are read from the player's copy. LESSONS {(text file, number): text}, RESULTS and SETTINGS: lists in the order of the original's messages."""
 import json,struct
 from functools import lru_cache
 from pathlib import Path
@@ -18,5 +18,5 @@ def text(file,number,pieces):
     return ''.join(map(piece,pieces))
 def wording(name):
     L=json.loads(Path(__file__).with_name('wording.json').read_text(encoding='utf-8'))[name]
-    if name in('TRIM','LESSONS'):return {(e[0],e[1]):text(*(e[2:] if len(e)==5 else e)) for e in L}
+    if name=='LESSONS':return {(e[0],e[1]):text(*(e[2:] if len(e)==5 else e)) for e in L}
     return [PARTS[k] if e is None else text(*e) for k,e in enumerate(L)]

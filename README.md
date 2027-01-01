@@ -1,7 +1,5 @@
 # Chrono Trigger - Ultimate (SNES)
 
-> **Known fault, 2026-12-31: do not play builds up to 9 past the Ocean Palace.** In the scene after it, when the kingdom of Zeal falls, the item bag is damaged: many items are lost and wrong ones appear, and the next save keeps it that way. The sources at this commit still have the fault. Build 10 repairs it and is being tested. A save from before the scene is fine.
-
 The SNES game Chrono Trigger (USA) with the content of the Nintendo DS version, played the SNES way: one screen, the game's own windows, the pad. Played by a script from New Game to all 13 endings, with the optional content; test reports from players are welcome (see `release/TESTING.md`).
 
 **No game data is in this repository.** You need your own copies of both games. The ROM, the films and everything taken from the games stay out of git (`.gitignore`).
@@ -11,7 +9,7 @@ The SNES game Chrono Trigger (USA) with the content of the Nintendo DS version, 
 What this project adds was written with AI under the maintainer's supervision: Codex, from OpenAI, up to v0.36, and Claude, from Anthropic, since then.
 
 ## What is in the ROM
-- The whole story script of the DS version and its names for items, techs, enemies and places.
+- The SNES game's own script and names for everything it had; the DS version's text and names for what the DS version added.
 - 133 of the DS version's new rooms: the Lost Sanctum, the Dimensional Vortex and Time's Eclipse, with their events, enemies, chests and shops.
 - The Arena of the Ages by the DS version's rules, for one player (no wireless).
 - The DS version's end of the game: the 13th ending, the count of finished games, the opened Vortex.
@@ -29,7 +27,7 @@ Windows, Python 3.12, Node.js, asar 1.91. Everything that comes from the games i
 3. Once, with a Python that has Pillow and numpy: `python src/dsport/galleries.py write build/pages.pickle` (the pictures of the Extras, about a minute).
 4. `python build.py`, then `python src/dsport/build_rooms.py build/tree/Native36.sfc build/rooms.sfc`.
 
-The tool that makes the film files is not here; without them the game goes on where a film would start. Several tests also need a save file and recordings that are not included.
+The film files are made from your DS game with `tools/films.py` and `tools/decode_films.cs`, which needs the sources of MobiclipDecoder; without them the game goes on where a film would start. Several tests also need a save file and recordings that are not included.
 
 ## Folders
 `src/dsport` converts the DS version's content (start with `docs/CONVERTER.md`); the rest of `src` is the earlier v0.36; `tests` drive the game in an emulator; `docs` hold what was learnt; `release` is the kit for testers.

@@ -1416,6 +1416,133 @@ assert read3($C25BA1) == $00FF29
 org $C2590B                    ; the original has no use for it
 assert read2($C2590B) == $594F
  dw $5BA7
+org !ccode                     ; behind the letters and lines of condensed.py
+CondensedLine:                 ; code 10 nn: a line of the DS's that is too wide for its window in the usual letters (condensed.py). nn: its number, from $E0 on a hero's name
+ php
+ rep #$30
+ phx
+ lda [$31]
+ inc $31
+ and #$00FF
+ cmp #$00E0
+ bcs .name
+ asl a
+ tax
+ lda.l !cptr,x
+ sta $37
+ sep #$20
+ lda.b #!cbank
+ sta $39
+ lda [$37]                     ; how many letters
+ sta $3A
+ rep #$20
+ inc $37
+ bra .done
+.name
+ and #$001F
+ asl a
+ tax
+ lda.l $C25FD8,x
+ sta $37
+ sep #$20
+ lda #$7E
+ sta $39
+ phy
+ ldy #$0000
+-
+ lda [$37],y
+ beq +
+ iny
+ cpy #$0005
+ bcc -
++
+ tya
+ sta $3A
+ ply
+.done
+ sep #$20
+ lda #$81                      ; word by word as with the other names; bit 7, which the engine shifts out, asks for our letters
+ sta $30
+ plx
+ plp
+ lda #$00
+ xba
+ rtl
+LetterFont:                    ; instead of LDA #$FF, STA $78, STA $7B: the bank of the letters
+ bit $30
+ bmi +
+ lda #$FF
+ sta $78
+ sta $7B
+ rtl
++
+ jsr LetterSet
+ rep #$20
+ bcs +
+ lda $76
+ clc
+ adc.w #(!cfont0-$2060)&$FFFF
+ sta $76
+ lda $79
+ clc
+ adc.w #(!cmore0-$3860)&$FFFF
+ bra ++
++
+ lda $76
+ clc
+ adc.w #(!cfont1-$2060)&$FFFF
+ sta $76
+ lda $79
+ clc
+ adc.w #(!cmore1-$3860)&$FFFF
+++
+ sta $79
+ sep #$20
+ lda.b #!cbank
+ sta $78
+ sta $7B
+ rtl
+LetterWidth:                   ; instead of LDA $C260E6,x; the carry stays clear
+ bit $30
+ bmi +
+ lda.l $C260E6,x
+ rtl
++
+ phx
+ jsr LetterSet
+ plx
+ bcs +
+ lda.l !cwide0,x
+ rtl
++
+ lda.l !cwide1,x
+ clc
+ rtl
+LetterSet:                     ; carry: the slimmer set. Names, which are read from work memory, have the first one
+ lda $39
+ cmp.b #!cbank
+ bne +
+ ldx $37
+ cpx.w #!csplit+1
+ rts
++
+ clc
+ rts
+assert pc() <= !ccode+$0100
+org $C25BAE                    ; behind CentreItem's call, still in the place left free (to $C25BCB): code 10, which did nothing
+assert read4($C25BAE) == $18EA0042
+ jsl CondensedLine
+ jmp $5BF5
+org $C25923
+assert read2($C25923) == $5B14
+ dw $5BAE
+org $C25DFC
+assert read4($C25DFC) == $7885FFA9
+ jsl LetterFont
+ nop #2
+org $C25E28
+assert read4($C25E28) == $C260E6BF
+ jsl LetterWidth
 
 ; ---- the smaller texts (misc.py): tables that have moved
 org $C2568A
@@ -1437,6 +1564,12 @@ org $C25787
 assert read4($C25787) == $57C6A28B
  jsl NameFrame
  bra $08
+org $C22C02                    ; back from the menu the original empties the text buffer once more: from its old place that would take the eighth sprite's four
+assert read3($C22C02) == $8621A2     ; bytes too (until build 9 every name then had a puff of smoke below it: picture 0, no offset)
+ ldx.w #!namebuffer
+org $C22C0B
+assert read3($C22C0B) == $0200A2
+ ldx.w #$01FF                  ; four times this: the end stays where it was
 org $C25798
 assert read4($C25798) == $7B8B20C2
  jsl NameClear

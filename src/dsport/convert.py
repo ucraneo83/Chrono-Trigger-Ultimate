@@ -110,6 +110,8 @@ class Tables:
             return bytes([o])+low(w(1),'text')+c[3:]
         if o==0xCA and 0x4014<=w(1)<=0x401B:return bytes([0xFD,0x10+w(1)-0x4014])   # training items are counted by the Arena
         if o==0xFD:return c
+        if o==0xEA or o==0xEC and c[1] in(0x10,0x11,0x14,0x15):                 # songs: the DS's 53 is 47 without heartbeats (misc.calm), its 55 the file of 2A once more, for its second player. Our own 53-56 are the Arena's four pieces, which no script asks for
+            i=1 if o==0xEA else 2;n={0x53:0x57,0x55:0x2A}.get(c[i],c[i]);assert n<0x53 or n in(0x57,0xFF),f'song {n:02X}';return c[:i]+bytes([n])+c[i+1:]
         if o in(0xC9,0xCA,0xCB) and 0x5019<=w(1)<=0x5024:                       # quest items are bits at $7F01B0 (quest.asm)
             i=w(1)-0x5019;a,b=0xB0+i//8,i%8;return bytes([0x16,a,1<<b,0x86,c[3]]) if o==0xC9 else bytes([0x65 if o==0xCA else 0x66,0x80|b,a])+(bytes([0xFD,0x30+i]) if o==0xCA and self.names_it() else b'')
         if o==0xCA and self.names_it():n=get(self.item,w(1),'item');return bytes([0x4F,n,0,0xCA,n])         # the DS's command also notes the item for the message after it; here variable 0 holds it

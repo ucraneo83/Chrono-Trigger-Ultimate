@@ -50,6 +50,8 @@ Boot:
 ; Re-enter via the native save selection screen, retaining its cursor.
 MenuReturn:
  sep #$20
+ lda #$00
+ jsr Song
  jsr Blank
  jsr ResetStream
  lda $60
@@ -88,6 +90,7 @@ MenuEnter:
  lda #$00
  jsr Volume
  jsr Setup
+ jsr MenuSong
  jsl SlotSelect
  lda $14
  beq MenuReturn
@@ -234,8 +237,7 @@ Browse:
  cmp #$0010
  bne +
  sep #$20
- lda #$00
- jsr Song
+ jsr MenuSong
  rep #$20
 +
  lda $16
@@ -281,8 +283,11 @@ Browse:
  inc $1c
  jmp Browse
 +
+ lda #$00                          ; the film has its own sound
+ jsr Volume
  lda $02
  jsr Film
+ jsr MenuSong
  jmp Browse
 .home
  ldx $02
@@ -292,7 +297,29 @@ Browse:
  sta $00
  stz $02
  jmp .redraw
+MenuSong:                          ; one of the DS's three new pieces by chance, as in its Extras (overlay 9, 2123E50); it does not count as heard there
+ sep #$30
+ lda $2137
+ lda $213C
+ xba
+ lda $213C
+ xba
+-
+ cmp #$03
+ bcc +
+ sbc #$03
+ bra -
++
+ adc #$53
+ rep #$10
+ jsr SongSetup
+ jsl $C70140                       ; past the hook that marks songs
+ rts
 Song:
+ jsr SongSetup
+ jsl $C70004
+ rts
+SongSetup:
  pha
  lda $10
  bne +
@@ -308,7 +335,6 @@ Song:
  sta $1E01
  lda #$10
  sta $1E00
- jsl $C70004
  rts
 
 ReadPad:

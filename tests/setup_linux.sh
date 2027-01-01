@@ -11,6 +11,7 @@ if [ ! -f toolchain/snes9x/snes9x_libretro.so ]; then
   mkdir -p toolchain/snes9x; cp "$SRC/libretro/snes9x_libretro.so" toolchain/snes9x/
 fi
 grep -a -q $V toolchain/snes9x/snes9x_libretro.so || { echo "the core is not version $V"; exit 1; }
+if [ -f toolchain/mesen/mesenh-fast ]; then chmod +x toolchain/mesen/mesenh-fast; fi      # CORE=mesen MESENH=toolchain/mesen/mesenh-fast (tests/emu_mesen.py)
 if [ -f KIT.sha256 ]; then sha256sum -c --quiet KIT.sha256; fi
 python3 -I -X utf8 tests/run_all.py --only scripts texts title save battle > work/smoke.txt 2>&1 || { cat work/smoke.txt; echo "not ready: the first five tests must pass"; exit 1; }
 cp work/smoke.txt work/smoke_ok.txt; echo "ready: ROM $(python3 -c 'import zlib;print("%08X"%zlib.crc32(open("build/rooms.sfc","rb").read()))')"

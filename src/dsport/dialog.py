@@ -110,7 +110,11 @@ def who(l):
     i=l.find(0xE3);return 0<i<14 and l[i+1:i+2] in(b'\xef',b'')
 SLIPS={bytes(CHAR[c] for c in a):bytes(CHAR[c] for c in b) for a,b in (('SECUIRTY','SECURITY'),)}      # misprints of the DS's own script (room 622, five times); no other was found among its 1868 words
 def compose(b):
-    """SNES bytes, before word packing, without the end mark"""
+    """SNES bytes, before word packing, without the end mark. A line of the DS that ends with its sentence keeps its end, unless the text needs fewer windows when it goes on in the same line"""
+    import classic;b=classic.rename(b);z=_compose(b,False);c=compose.choice;n=lambda z:len(re.split(b'[\x09-\x0c]',z));y=_compose(b,True)
+    if n(y)<n(z):return y
+    compose.choice=c;return z
+def _compose(b,dense):
     compose.choice=None                                       # (first, last) answer line of the last page
     M=limit();T=items(b);choice='opt' in T;pages=[[]];line=[];wide=0;title=False;pend=False;opts=0;soft=set()        # soft: pages that open without a button press
     def end():
@@ -147,7 +151,8 @@ def compose(b):
         elif t=='nl':
             nxt=next((x for x in T[k+1:] if isinstance(x,tuple)),None);last=line[-1][-1] if line and line[-1] else 0
             full=nxt and done+SPACE+width(nxt[1])>DSMAX
-            goes=cut and nxt and last not in ENDS                 # the rest of a line that was cut stands alone in mid-sentence: the next one follows it
+            small=nxt and nxt[1][:1]>=b'\xba' and nxt[1][:1]<=b'\xd3'             # a small letter: the sentence goes on
+            goes=nxt and (last not in ENDS and (cut or small) or dense and last in ENDS and not who(nxt[1]+b'\xef'))      # in mid-sentence the next line follows at once: our window breaks elsewhere than the DS's
             if opts or title or not line or not(full or goes):keep=title;end() if line else None;title=keep        # opts: among the answers every line stands for itself; title: the DS centres every line up to the next page
             else:pend=True
             cut=False

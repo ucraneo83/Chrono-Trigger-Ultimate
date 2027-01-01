@@ -41,11 +41,16 @@ def plain(b):
         i+=1
     return o
 letters=lambda t:re.sub('[^A-Za-z0-9]','',t);bad=[];n=0
+import io,contextlib,classic                                                     # lines the original's scripts show are the original's (t_classic.py); here only what the DS added, with the SNES's names for classic things
+with contextlib.redirect_stdout(io.StringIO()):
+    from assemble import learned
+    T_=learned();story.SNES_TABLES.update({k:bytes(T_.dlg[k]) for k in range(26)});CLASSIC=story.asked()
 for f,name in sorted(FILES_.items()):
     if f not in at_:continue
     t=at_[f].most_common(1)[0][0];q=place(t);D=text.raw(name)
     for i,b in enumerate(D):
-        if not b:continue
+        if not b or (f,i) in CLASSIC:continue
+        b=classic.rename(b)
         if f in dialog.FILE and (f,i) not in one:continue
         p=one.get((f,i)) or (q&0xff0000)+W(q+2*i);e=p
         while rom[e]:e+=1+snestext.ARGS.get(rom[e],0)
@@ -87,4 +92,4 @@ for f,name in sorted(FILES_.items()):
             else:wide+=dialog.width(bytes([c]))
 k=collections.Counter(x[2] for x in bad)
 for x in [x for x in bad if x[2]!='names' or '0x1a' not in x[3]][:25]:print('BAD ',*x)
-print('texts',n,'files',len([f for f in FILES_ if f in at_]),'of',len(FILES_),'faults',dict(k));print('PASS' if not bad and n>6000 else 'FAIL');sys.exit(bool(bad) or n<=6000)
+print('texts',n,'files',len([f for f in FILES_ if f in at_]),'of',len(FILES_),'faults',dict(k));print('PASS' if not bad and n>900 else 'FAIL');sys.exit(bool(bad) or n<=900)

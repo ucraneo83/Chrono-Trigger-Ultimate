@@ -87,11 +87,14 @@ def back11():
 MAKE={'ds3.bin':ds3,'ds12.bin':ds12,'ds13.bin':ds13,'ds14.bin':ds14,'ds17.bin':ds17,'ds18.bin':ds18,'shades.bin':shades,'dream.bin':dream,'shadectl.bin':shadectl,'actors20.bin':actors20,'rooms32.bin':rooms32,'font11.bin':font11,
       'item18.tbl':item18,'hint11.bin':hint11,'songs09.tbl':songs09,'pages.tbl':pages,'video.tbl':video,'back11.bin':back11}
 def songs(folder):
-    """the DS's four songs (track09_92 to 95.bin), converted by src/music09.py"""
-    import os
+    """the DS's four songs with its instruments (songs09.bin), converted by src/music09.py and dssound.py; that takes two minutes, so the result is kept in build/ as long as those programs are the same"""
+    import os,hashlib,shutil
+    k=hashlib.sha256(b''.join((ROOT/'src'/n).read_bytes() for n in('music09.py','dssound.py','notes09.py'))).hexdigest()[:16];kept=ROOT/'build'/f'songs09_{k}.bin'
+    if kept.exists():shutil.copy2(kept,Path(folder)/'songs09.bin');return
     sys.path.insert(0,str(ROOT/'src'));from music09 import build;was=os.getcwd();os.chdir(folder)
     try:build()
     finally:os.chdir(was)
+    shutil.copy2(Path(folder)/'songs09.bin',kept)
 def compare(name,b):
     """with the file an earlier version kept in src/ (work/old_inputs)"""
     p=next((q for q in (ROOT/'src'/name,ROOT/'work'/'old_inputs'/name) if q.exists()),None);ok=p and p.read_bytes()==b

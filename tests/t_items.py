@@ -21,7 +21,7 @@ w[0x2400]=0xbd;w[0x2500]=3
 for held in (0b000000000101,0b111000100000,0b000000000000):
     w[0x101b0]=held&255;w[0x101b1]=held>>8;s=e.save();menu();n=bin(held).count('1')
     check(bag()==[0xbd]+[0xf9+i for i in range(n)],f'quest bits {held:012b}: bag '+' '.join(f'{x:02X}' for x in bag()));e.keep()
-    for _ in range(n):e.tap('DOWN',wait=14);e.keep()
+    for _ in range(n):e.tap('DOWN',wait=110);e.keep()
     k=bag();e.load(s)
     for i in range(256):w[0x2400+i]=k[i] if i<len(k) else 0;w[0x2500+i]=i<len(k)
 e.load(b);a=[];                                                                              # SELECT held while the bag opens: nothing else (v0.36 had a quest list there)

@@ -7,7 +7,7 @@ from emu import *
 mode,rom=sys.argv[1:3];first,step=(int(v) for v in (sys.argv[3:5] or (0,16)));F=ROOT/'work'/f'extras_{first}_{step}.pickle'
 def free(b):
     """the ROM with the viewer's first way of leafing (hooks LeafHook and BrowseHook of extras.asm taken out)"""
-    b=bytearray(b);j=b.index(bytes.fromhex('8502e2204c3df4'));start=(j&~0xffff)|0xf43d
+    b=bytearray(b);import re;m=re.search(rb'\x85\x02\xe2\x20\x4c(..)',bytes(b[0x5f000:0x60000]),re.S);j=0x5f000+m.start();start=(j&~0xffff)|int.from_bytes(m[1],'little')      # jmp Browse, as extras.py finds it
     if b[start]==0x5c:b[start:start+6]=bytes.fromhex('a600c220a41c')
     k=b.rfind(bytes.fromhex('89204ad00c'),j-0x400,j)
     if k<0:
@@ -16,7 +16,7 @@ def free(b):
 AFTER=bytes.fromhex('98186502')                                                # what follows the place of LeafHook
 name=ROOT/'work'/'t_extras.sfc';name.write_bytes(free((ROOT/rom).read_bytes()))
 sv=bytearray((ROOT/'work'/'seed08.srm').read_bytes());sv[0x1fe2]=0xff;(ROOT/'work'/'t_extras.srm').write_bytes(sv)          # the Extras open once a game was finished
-e=Emu(name,ROOT/'work'/'t_extras.srm');w=e.w;e.run(410);e.tap('START');e.run(170);e.tap('X',wait=60)
+e=Emu(name,ROOT/'work'/'t_extras.srm');w=e.w;e.run(410);e.tap('START');e.run(170);e.tap('X',wait=150)
 rd=lambda a:w[a]|w[a+1]<<8
 def put(a,v):w[a]=v&255;w[a+1]=v>>8
 base=e.D;src=(ROOT/rom).read_bytes();pg0=None

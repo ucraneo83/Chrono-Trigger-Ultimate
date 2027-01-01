@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 from roms import *
 L='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 G={0xA0+i:c for i,c in enumerate(L)};G.update({0xDE:'!',0xDF:'?',0xE0:'/',0xE1:'“',0xE2:'”',0xE3:':',0xE4:'&',0xE5:'(',0xE6:')',0xE7:"'",0xE8:'.',0xE9:',',0xEA:'=',0xEB:'-',0xEC:'+',0xED:'%',0xEF:' ',0xF1:'…',0xF2:'*'})          # F2: our own sign (dialog.font), the original never uses it
-ARGS={3:1,4:1,0x12:1}          # 04 nn is ours: centre a line with an item's name in it (names.asm, CentreItem); nn: how wide the rest is
+ARGS={3:1,4:1,0x10:1,0x12:1}   # ours: 04 nn, centre a line with an item's name in it (names.asm, CentreItem; nn: how wide the rest is), and 10 nn, a line in condensed letters (condensed.py)
 def word_table():
     """127 substrings for codes 21-9F: pointers at $DEFA00, each length + characters"""
     out=[]

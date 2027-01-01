@@ -8,6 +8,7 @@
 !winner = $7B      ; (shares the number's x while no number is shown)
 !pal3 = $F8        ; -$FC
 !w0 = $FD
+!hush = $65F0      ; pictures until the healing's sound is stopped (behind the fighters; cleared with the rest of the work memory)
 !w1 = $FE
 Battle:
  jsr HeroName
@@ -17,19 +18,20 @@ Battle:
  jsr Fighters
  jsr DrawPit
  jsr SendAll
- lda #$10                          ; the DS's song 95 is our 86
- sta.l $001e00
- lda #$56
- sta.l $001e01
- lda #$ff
- sta.l $001e02
- jsl $C70004
+ lda #$51                          ; the DS's songs (overlay 13): the fight 51, the winner's jump 1C, the win 1B, the defeat 4F
+ jsr Song
  jsr FadeIn
  stz !side                         ; they step in, one after the other
  jsr StepIn
  lda #$01
  sta !side
  jsr StepIn
+ lda #$5a                          ; the start signal (the DS: 2138DEC), still one of the field's sounds
+ jsr Sound
+ ldx #$002a
+ jsr Pause
+ lda #$01                          ; from here on the battle's
+ jsr SoundSet
  jsr NoMessage
  ldx.w #!OB
  lda #$02
@@ -138,10 +140,36 @@ Battle:
  jsr SideObj
  lda #$07
  jsr Animate
+ lda #$1c
+ jsr Song
  ldx #$0152
  jsr Pause
  jsr FadeOut
  jmp Prize
+SoundSet:                          ; A = 1: the chip gets the battle's sound effects, 0: those of the field (engine command 70, as C01BDA and C01C84 do it).
+ pha                               ; The DS plays battle sounds by a flag of its own (20FCDB4), which its Arena sets when the fight begins (2138E80) and clears with the next screen
+ lda #$ff                          ; what sounds on is stopped on both channels
+ jsr Sound
+ lda #$ff
+ xba
+ lda #$19
+ jsr Sound2
+ stz.w !hush
+ stz.w !hush+1
+ pla
+ sta.l $001e01
+ lda #$70
+ sta.l $001e00
+ jsl $C70004
+ rts
+Song:                              ; A = number
+ sta.l $001e01
+ lda #$10
+ sta.l $001e00
+ lda #$ff
+ sta.l $001e02
+ jsl $C70004
+ rts
 Pause:                             ; X pictures; A ends it
  stx !msx
 -
@@ -851,6 +879,15 @@ BFrame:
  sta.w !OB+$150+$0c
  lda.w !OB+$57
  sta.w !OB+$150+$27
+ lda.w !hush
+ beq .calm
+ dec
+ sta.w !hush
+ bne .calm
+ sep #$20
+ lda #$ff
+ jsr Sound
+.calm
  sep #$20
  lda !mtime
  beq +
@@ -1607,6 +1644,8 @@ Itself:                            ; an item for the monster itself
  sep #$20
  lda.l .sounds,x
  jsr Sound
+ stz.w !hush
+ stz.w !hush+1
  lda.l .turns,x
  pha
  txa
@@ -1722,6 +1761,10 @@ Itself:                            ; an item for the monster itself
  stz.w !oLoop,x
  lda #$a2
  jsr Sound
+ rep #$20
+ lda #$010b                        ; the SNES's A2 never ends by itself, the DS's recording lasts that long
+ sta.w !hush
+ sep #$20
 -
  jsr BFrame
  lda #$08
@@ -1841,6 +1884,11 @@ Events:                            ; carry = over
  lda.l !actions+1,x
  inx
  inx
+ cmp #$18
+ bne +
+ stz.w !hush
+ stz.w !hush+1
++
  jsr Sound2
  jmp .next
 .hurt
@@ -2665,6 +2713,8 @@ StepIn:
  jmp Pause
 ; ==== the prize ====
 Prize:
+ lda #$00
+ jsr SoundSet
  jsr HeroName
  stz !going
  stz !page
@@ -2866,6 +2916,13 @@ Prize:
  lda #$00
  jsr Animate
  jsr SendAll
+ lda !side
+ beq +
+ lda #$34                          ; 1B + 34 = 4F
++
+ clc
+ adc #$1b
+ jsr Song
  jsr FadeIn
  stz !cnt
 -

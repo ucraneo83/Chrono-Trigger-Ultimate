@@ -1160,9 +1160,10 @@ def push(s,k,d,done,frames=1500):
 @step
 def shell(s):
     """the last cliff (1EF): a Lavos spawn is beaten (4,20), its empty shell pushed under the ledge (16,15)"""
-    s.until+=150000
+    s.until+=600000;win=s.win;s.win=lambda limit=6000:win(40000)                     # the party of the story has its first weapons: some 24 a blow of the head's 10000, or 9999 at once by Ayla's fist, 13 times in 100 (2026-12-31: none in 30 blows, 70000 pictures)
     if s.room()==0xf6:through(s,0x1ef)
     if not s.w[0x10064]&0x20:s.talk(8,until=lambda:s.w[0x10064]&0x20);s.settle();s.photo()
+    s.win=win
     print(s.state(),'64 %02X'%s.w[0x10064],'shell',s.stands(9),flush=True)
     push(s,9,'DOWN',lambda c:c[1]>=15);print('   down',s.stands(9),flush=True);push(s,9,'RIGHT',lambda c:c[0]>=16);s.photo();print('   right',s.stands(9),flush=True)
 @step
@@ -1322,6 +1323,47 @@ def hop(s,n,x,y,*near):
         s.settle();s.board()
         if n is not None:era(s,n)
     land(s,*(near or ((x,y+2),)));s.visit(x,y);s.settle();s.photo();print('  ',s.state(),s.people(),flush=True)
+@quest('revive')
+def warmaster(s):
+    """Spekkio in all six forms (enemies E0-E5): he looks as strong as the strongest in the party. For each the levels are set, he is met anew, fought (Yes) and beaten; the marks of the wins are 7F00E1 04-80. His record makes every plain blow miss, in the original too: techs only"""
+    s.until+=600000;s.strong=False;lv=[s.w[0x2612+0x50*k] for k in range(7)]      # strong: each room would make them level 99 again
+    for n,(level,foe,mark) in enumerate(((5,0xe0,4),(15,0xe1,8),(25,0xe2,16),(35,0xe3,32),(60,0xe4,64),(99,0xe5,128))):
+        for k in range(7):s.w[0x2612+0x50*k]=level
+        if s.room()==0x1d1:s.leave(0);s.settle()
+        s.to(0x1d1);s.settle();met=set();f0=s.fights;win=s.win
+        def seen(limit=6000):                                                   # techs only, one after the other down the list
+            s.fights+=1;s.e.run(90);s.book();met.update(f'{v:02X}' for q in range(8) if (v:=s.w[0xaf0d+q])!=0xff);print('    against',*met,s.foes()[0],'hit points',flush=True);s.photo()
+            for i in range(limit):
+                if not s.fight():s.e.run(30);return
+                for q in range(3):
+                    if 0<s.W(0x5e30+0x80*q)<=999:s.w[0x5e30+0x80*q:0x5e32+0x80*q]=(999).to_bytes(2,'little');s.w[0x5e34+0x80*q]=99
+                if not s.hand(1):s.e.run(20);continue
+                for k in ['A']+['DOWN']*(i%5)+['A','A']:s.e.tap(k,wait=8)
+            raise Stuck(f'Spekkio not beaten, {s.foes()}')
+        s.win=seen
+        try:s.pick=0;s.talk(10,until=lambda:s.fights>f0);s.settle(9000)
+        finally:s.win=win
+        s.photo();print(f'  level {level}: fights {s.fights-f0}, enemies',met,s.state(),'E1 %02X'%s.w[0x100e1],flush=True)
+        if f'{foe:02X}' not in met or not s.w[0x100e1]&mark:s.stop(f'Spekkio at level {level} is not marked as beaten')
+    for k in range(7):s.w[0x2612+0x50*k]=lv[k]
+    s.strong=True;s.leave(0);s.settle();s.photo()
+@quest('takeoff')
+def northcape(s):
+    """the other answer at the North Cape: the fight with Magus (enemy FA), his end; without him on to the Black Omen's rise (D3, D4)"""
+    s.until+=90000;s.visit(66,16);s.settle();s.photo();f0=s.fights;s.pick=0
+    s.talk(16);s.settle(12000);s.photo();print('  after the fight',s.state(),'fights',s.fights-f0,s.people(),'party',bytes(s.w[0x2980:0x2989]).hex(),flush=True)
+    if s.fights==f0:s.stop('no fight with Magus')
+    if 6 in bytes(s.w[0x2980:0x2989]):s.stop('Magus came along all the same')
+    s.need(0xd3)
+    try:s.leave(0)
+    except Stuck as x:print('leave:',x)
+    s.settle(6000);s.photo()
+    if not s.outside():s.stop('the cape does not let them go')
+    s.board();s.photo()
+    for _ in range(3):
+        if s.story()>=0xd4:break
+        s.settle(6000)
+    s.photo();print('  the Omen',s.state(),flush=True);s.need(0xd4)
 @quest('revive')
 def fort(s):
     """600 A.D., the fort of Ozzie: Flea, Slash and he one by one, all three together, he alone"""
@@ -1897,14 +1939,14 @@ def motherbrain(s):
     """Atropos, the two dolls in their places, Mother Brain"""
     s.until+=300000
     dolift(s,39,42,3);domeflags(s)
-    s.need(0xd5,0x10c);s.photo()
+    s.need(0xd5,0x10c);s.photo();s.nudge=True                                      # Atropos: after "Tell them, Prometheus" the scene waits for one more press of A, as in the original
     for k,bit in((10,0x10),(11,0x20)):
         for _ in range(4):
             if s.flag(0x13c,bit):break
             try:s.talk(k,until=lambda:s.flag(0x13c,bit))
             except Stuck as no:print('    ',no,flush=True)
             s.settle(9000);s.photo();domeflags(s)
-    want(s,0x3c,0x30,'the dolls do not stand in their places')
+    s.nudge=False;want(s,0x3c,0x30,'the dolls do not stand in their places')
     for _ in range(6):
         if s.flag(0x13b,0x10) or s.outside():break
         s.until_scene(lambda p,i:p[1]>>8<=13,'up to Mother Brain');s.settle(20000);s.photo();domeflags(s)
@@ -2035,9 +2077,11 @@ def stand(s,most=1500):
     for n in range(most):
         if not on():break
         for q in range(3):
-            if 0<s.W(0x5e30+0x80*q)<=9000:w[0x5e30+0x80*q:0x5e36+0x80*q]=(9000).to_bytes(2,'little')*2+(99).to_bytes(2,'little')
+            if 0<s.W(0x5e30+0x80*q)<=9000:w[0x5e30+0x80*q:0x5e36+0x80*q]=(9000).to_bytes(2,'little')*2+(99).to_bytes(2,'little');w[0x5e4b+0x80*q]=0      # confused, blind, poisoned: cured, as with a Panacea (two confused ones hit each other for ever, 2026-12-31)
         low=min(low,min(s.W(0x5e30+0x80*q) for q in range(3)))
-        for k in (['B','DOWN','A']+['DOWN']*7+['A','A','A'] if n%3<2 and len([x for x in H() if x>1])>1 else ['B','A','A','A']):s.e.tap(k,wait=6)            # the last one with blows only: the Eggsterminator takes in what the techs give
+        tech=n%3<2 and len([x for x in H() if x>1])>1                               # the last one with blows only: the Eggsterminator takes in what the techs give
+        if not s.hand(1 if tech else 0):s.e.run(20);continue
+        for k in ['A']+(['DOWN']*7 if tech else [])+['A','A']:s.e.tap(k,wait=6)
         if n%60==59:print('      foes',H(),s.e.frame-t0,flush=True);s.photo()
     for q in range(7):
         if s.W(0x2603+0x50*q)>999:w[0x2603+0x50*q:0x2607+0x50*q]=(999).to_bytes(2,'little')*2
@@ -2381,3 +2425,18 @@ def eclipse(s):
     for _ in range(4):s.e.run(60);s.photo()
     n=s.w[0x10182]&0x7f;print('  rooms',seen,'ending',n,'staff roll',rolled,flush=True)
     if seen[-1]!=0x1f6 or n!=13 or not rolled:s.stop('the last fight does not lead to ending 13 and its completion screen')
+@quest('site32')
+def racewon(s):
+    """the race against Johnny once more, won: out of his line shortly before the finish, and he cannot hold us up any more (7E0052 our way, 7E0077 his, the finish is at 2048; B is the boost, he answers it)"""
+    s.go(43,6);s.e.run(6,'UP');s.e.run(4,'A');n=0
+    while s.w[0x9a]!=3 or s.W(0x52) or not s.W(0x46):
+        s.e.run(10);n+=10
+        if n>3000:s.stop('the race does not begin')
+    n=0
+    while s.e.room()!=0xdf and s.e.room()!=0xe1:
+        near=1985<=s.W(0x52)<2048;s.e.run(5,*(['UP'] if near else []));n+=5
+        if n%300==0 or near and n%40==0:s.photo()
+        if n>6000:s.stop('the race does not end')
+    for i in range(10):s.e.run(60);s.photo()
+    if s.e.room()!=0xe1:s.stop('the race is lost')
+    s.settle();s.photo();s.to(0x1f2);s.photo();s.visit(56,25);s.settle();s.photo()

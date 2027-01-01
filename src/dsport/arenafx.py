@@ -2,7 +2,8 @@
 Sprites are cut into blocks of 16 x 16 dots, each kept once; a frame is a list of blocks with their places."""
 import struct,pickle,hashlib,sys,math
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent))
+from functools import lru_cache
+sys.path[:0]=[str(Path(__file__).parent),str(Path(__file__).resolve().parents[1])]
 import dsobj
 from roms import ds,FILES,ROOT
 le=lambda v,n=2:(int(v)&(1<<8*n)-1).to_bytes(n,'little')
@@ -92,6 +93,18 @@ def sets_blob(S):
 # ---- timelines
 HOME,FOE=64,192                 # where the attacker (seen as the left one) and the other stand
 EV={'end':0,'move':2,'stop':4,'sound':6,'hurt':8,'effect':10,'flash':12,'turn':14,'level':16}
+# A sound is number + 100 for the second channel (20445F0: 18 or 19 as on the SNES); in the fight all are of the battle's set (arena3.asm, SoundSet). Six of those used sound on until they are stopped on the SNES,
+# or until the next one on their channel; so do the DS's recordings that jump back to their start (94), but one, A2, ends by itself there (tests/t_pitsounds.py).
+ENDLESS=(0x48,0x54,0x56,0x9e,0xa2,0xb1)
+@lru_cache(None)
+def sound_length(n):
+    """how long the DS's recording of battle sound n lasts, in pictures; one that begins again and again: without end"""
+    import dssound,notes09
+    q=notes09.sequence(dssound.sdat(),100+0x100+n);p=k=0
+    while k!=0xff:
+        k,_,p=notes09.event(q,p)
+        if k==0x94:return 1<<14
+    f,_,b,_=dssound.rec(0,100+0x100+n,'HHHB');P,war=dssound.bank(b);s=P.get(1,next(iter(P.values())))[0][3];x,rate,_=dssound.sample(war[s[1]],s[0]);return max(2,round(len(x)/rate*60/2**((60-s[2])/12)))
 def fx8(v):r=int(round(v*256));assert -32768<=r<32768,v;return le(r)
 def action(d,a):
     """one action of a monster's file as a list of (time, bytes)"""
@@ -120,7 +133,10 @@ def action(d,a):
         E.append((te,1,bytes([EV['stop']])+le(int(x*256))+le(int(y*256)&0xffff)+fx8(w)+bytes([end is not None])));last=max(last,t1)
     t=[q[0] for q in entries(0x4b0//2+20*a,1,20)]
     for i,q in enumerate(t):E.append((q,4,bytes([EV['hurt'],1-i%2])))
-    for q in entries(0x5a0//2+20*a,2,10):E.append((q[0],5,bytes([EV['sound'],q[1]&255,0x18+(q[1]>>8)])))
+    S=[(q[0],q[1]&255,0x18+(q[1]>>8)) for q in entries(0x5a0//2+20*a,2,10)];halt=[]
+    for t,n,c in S:
+        E.append((t,5,bytes([EV['sound'],n,c])))
+        if n in ENDLESS:halt.append((min([t+sound_length(n)]+[u for u,_,v in S if u>t and v==c]),c))
     files=[]
     if a>1:
         for e in entries(0x690//2+320*(a-2),16,20):
@@ -135,6 +151,7 @@ def action(d,a):
                 assert y1 in (0,1)
                 if y1:vx=x1_/n
             E.append((t0,7,bytes([EV['effect'],effect_set[f],files.index(e[0]),path,2*layer|to,1 if path==3 and y1==1 else 0])+le(t1-t0+1)+le(max(0,m0-t0))+le(max(0,m1-max(m0,t0)-1))+le(ox+x0)+le(y0)+fx8(vx)+fx8(vy)+le(int(an)&0xffff)+le(int(speed)&0xffff)+le(rad)))
+    for t,c in sorted(set(halt)):E.append((min(t,last+1),4.5,bytes([EV['sound'],0xff,c])))
     E.append((last+1,9,bytes([EV['end']])));E.sort(key=lambda q:q[:2]);assert len(files)<=5
     return bytes([len(files)])+bytes(files)+b''.join(le(t)+b for t,_,b in E)
 def actions():

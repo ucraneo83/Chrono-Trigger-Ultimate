@@ -74,6 +74,10 @@ def tech_rows():
 TECH_LOOK=0xd5526                      # 256 rows of 7 bytes, how an enemy's tech looks: block of commands (CD61F0), two packs, arrangement, two colour sets, the heroes' tech it calls
 PICTURES={0x39:(0xe8,0xec,0x21),0x3a:(0xf1,0,0x22),0x3b:(0xd6,0,0x27),0x3e:(0xfc,0,8),0x40:(0x0a,0x0e,0x0e),0x44:(0xfc,0,0x25),0x45:(0xe1,2,0x1f),0x48:(0xf1,0,0x0a),0x4a:(0xeb,0,0x0b),0x97:(0xfc,0,0)}      # the DS's picture file -> the same in the SNES game (docs/TECHS.md)
 BLOCKS={0xca:0xf9c0,0xc4:0,0xc3:0,0xc2:0,0xc9:0,0xc8:0x5d06,0xc7:0,0xc6:0,0xc5:0x6432}      # where the new blocks go in bank CD: free there; 0 = behind the one before
+def weapon_sounds():
+    """[(SNES address, byte)]: how the DS's new weapons sound when they swing and when they strike (its tables in overlay 3; the SNES's: CD6D4C, CD6DAC)"""
+    from chips import overlay
+    o=overlay(3);return [(t+n,o[d-0x21216e0+(v&0xfff)]) for t,d in ((0xd6d4c,0x2190dac),(0xd6dac,0x2190e1c)) for v,n in NEW_ITEMS.items() if v>>12==0]
 def look_rows():
     """[(SNES address, bytes)]: the ten new techs look as on the DS. Pictures and colours are in the SNES game already; nine blocks of commands are new"""
     from chips import overlay

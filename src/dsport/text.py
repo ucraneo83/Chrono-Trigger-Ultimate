@@ -24,4 +24,6 @@ def raw(name):
         if f==name:out[i]=unshow(z)
     return out
 def show(b):return ''.join(' / ' if c==17 else CODES.get(c,'{%02x}'%c) for c in b if c!=2)
-def msgs(name):return [show(b) for b in raw(name)]
+def msgs(name):
+    """the texts of a file, written out; classic things have their SNES names (classic.py)"""
+    import classic;return classic.over(name,[show(b) for b in raw(name)])

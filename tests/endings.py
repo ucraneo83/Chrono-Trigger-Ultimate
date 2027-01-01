@@ -11,7 +11,9 @@ RANGE={3:(0x0c,0x27),4:(0x27,0x2d),5:(0x2d,0x54),6:(0x54,0x66),7:(0x66,0x75),8:(
 class End(Story):
     honest=False                                                                    # True: the fights as they are, by Story.win; not the last form (1DF): the driver does not know which of the three to hit
     calm=False                                                                      # True after Lavos: nobody fights in an ending
-    def fight(s):return not s.calm and not s.outside() and s.e.room()!=0 and s.w[0x12000]!=s.count(s.room()) and 0<s.W(0x5e30)<=9000
+    def fight(s):
+        if s.calm or s.outside() or s.e.room()==0 or s.w[0x12000]==s.count(s.room()):return False
+        hp=[s.W(0x5e30+0x80*q) for q in range(3)];return 0<hp[0]<=9000 or hp[0]==0 and s.w[0x5e4a]&0x80>0 and any(0<h<=9000 for h in hp[1:])      # the first may be down while the others fight on (until 2026-12-31 the driver laid down the pad then: three lost fights in 1b)
     def win(s,limit=6000):
         """Lavos beaten by a party of any point of the story (for ending 3 it is Crono alone, a beginner): ten seconds as it is, then whoever stands has one hit point left.
         The party has 9000 hit points meanwhile: one blow of the core takes 999 from a beginner"""
@@ -233,6 +235,6 @@ def main2(a):
                     if k==2 or n[-1] not in WAYS or 'lost against Lavos' not in str(x):raise
                     print(f'  LOST against Lavos in ending {n}, try {k+1} of 3',s.state(),flush=True)
             if g!=number(n) or faults:bad.append((n,g,*faults))
-        except Stuck as x:s.photo();s.flush();(KEEP/f'end{n}_stuck.state').write_bytes(bytes(s.e.save()));print('STUCK',n,x,s.state(),*s.trace[-5:],sep='\n  ');bad.append((n,'stuck'))
+        except Stuck as x:s.photo();s.flush();(KEEP/f'end{n}_stuck.state').write_bytes(bytes(s.e.save()));print(f'STUCK end{n}',x,s.state(),*s.trace[-5:],sep='\n  ');bad.append((n,'stuck'))
     print('PASS' if not bad else 'FAIL',bad);return len(bad)
 if __name__=='__main__':sys.exit(main2(sys.argv[1:]))

@@ -8,7 +8,7 @@ from pathlib import Path
 R=Path(__file__).resolve().parents[1];OUT=R/'work'/'regress';WIN=sys.platform=='win32'
 ROM=R/'build'/'rooms.sfc';ENEMIES=R/'build'/'enemies.sfc';FILMS=R/'build'/'msu'/'Chrono Trigger - Ultimate.sfc'
 NOFIGHT={540,541,545,551,552,558,559,560,561,562,564,566,568,572,629,576}          # rooms without a fight of their own: not for t_foes
-SMALL='lying worlds title eot columns hall hall2 ngplus ending save battle exit items names misc places chests shops gear pitmoves pitrules pittrain pitprize zpack'.split()
+SMALL='lying worlds title eot columns hall hall2 ngplus ending save battle exit items names misc places chests shops gear pitmoves pitrules pittrain pitprize pitsounds zpack'.split()
 
 class Job:
     def __init__(s,name,args,minutes=5,locks=(),after=()):
@@ -16,14 +16,14 @@ class Job:
 
 def jobs(story):
     rooms=sorted({int(a.split(':')[0]) for a in (R/'work'/'entall.txt').read_text().split()});T=lambda n:f'tests/t_{n}.py'
-    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','camera','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages','closed','table','usable')]
+    J=[Job(n,[T(n)]) for n in ('doors','scripts','commands','camera','borrowed','texts','copies','tiles','marks','walkfights','prison','whirls','figures','final','shades','titlepics','savecount','gearfx','oldsave','pages','closed','table','usable','condensed','effects','songs')]
     J+=[Job('menus',['tests/tour.py','equip','lists','duals','triples','desc'],10)]               # lists that scroll, descriptions; its pictures are for looking at
     J+=[Job('encyclo',[T('encyclo')],10),Job('files',[T('files')],10)]                          # the Extras' pages; first start without a save, the three files
     J+=[Job('live',[T('live')],10)]                                                    # needs the recording of the DS game (work/nds/live), says SKIP without it
     J+=[Job('walk',[T('walk')],15),Job('mapscenes',[T('mapscenes')],25)]
     J+=[Job(n,[T(n)],10) for n in SMALL]
     J+=[Job('lists',[T('lists')],10,['control']),Job('original',[T('original'),'build/rooms.sfc',1,12,40,200,240,80,97,127,169,244,246],15,['control']),Job('shields',[T('shields')],25,['control'])]      # these write work/control.sfc
-    J+=[Job('extras',[T('extras'),'compare','build/rooms.sfc',3,16]),Job('all',[T('all')],10),Job('pieces',[T('pieces')],10),Job('truth',[T('truth')],10)]
+    J+=[Job('extras',[T('extras'),'compare','build/rooms.sfc',3,16]),Job('all',[T('all')],10),Job('pieces',[T('pieces')],10),Job('truth',[T('truth')],10),Job('layers',[T('layers')],10),Job('mapmenu',[T('mapmenu')],10),Job('classic',[T('classic')])]
     if (R/'toolchain'/'asar').exists():J+=[Job('enemies',['src/dsport/build_rooms.py','build/tree/Native36.sfc','build/enemies.sfc','--arena'],10)]
     J+=[Job('arena',[T('arena'),0,80],15,after=['enemies'])]
     J+=[Job('foes',[T('foes'),*[r for r in rooms if r>531 and r not in NOFIGHT]],25)]
@@ -45,7 +45,7 @@ def judge(j,code):
     if j.name=='story':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='quests':more=f'{n("ok ")} steps, '+(next((l[:150] for l in t if l.startswith('STUCK')),'none stuck'))
     if j.name=='endings':more=f'complete {sum("mark: all there" in l for l in t)}, '+(next((l[:200] for l in t if l.startswith(('PASS','FAIL'))),'no result'))
-    seen=sum('PICTURE:' in l for l in t)
+    seen=sum('PICTURE:' in l or 'BAG:' in l for l in t)
     if j.name in('story','quests','endings') and seen:j.good=False;more+=f', the party out of the picture {seen} times'
     if j.name=='scenes':more=f'ok {n("ok")}, stuck {n("STUCK")}, not reached {n("none")}'
     return f'{"ok" if j.good else "BAD"} {j.name} exit {code}, {more}, {time.time()-j.t0:.0f} s'
